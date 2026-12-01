@@ -3,7 +3,7 @@
 Windows alarm / timer / stopwatch tray app, ported from the FLTK version to Qt Quick.
 Portrait, frameless window; closing it hides it to the tray.
 
-Status: **in progress.** See [docs/PRD.md](docs/PRD.md) for the plan and
+Status: **feature complete in code, awaiting Windows testing.** See [docs/PRD.md](docs/PRD.md) for the plan and
 [docs/PROGRESS.md](docs/PROGRESS.md) for what is done and what comes next.
 
 ## Download a test build (Windows)
@@ -36,6 +36,7 @@ On Windows with a MinGW kit, add `-DCMAKE_PREFIX_PATH=<Qt dir>` and the kit's co
 | `--no-translucency` | Opaque window (X11 without compositor) |
 | `--tour <dir>` | Verification run: visit every tab, save screenshots, run a rapid-switch check, quit |
 | `--settings <file>` | Use another settings file |
+| `--data-dir <dir>` | Store timers and alarms in `<dir>` (default: app data folder) |
 
 ## Headless UI checks (Linux)
 
@@ -48,7 +49,8 @@ Use Xvfb (software GL). `QT_QPA_PLATFORM=offscreen` runs but renders shader effe
 ## Layout
 
 ```
-src/core/       (planned) Qt Core + QtSql logic: domain, recurrence, store, scheduler
+src/core/       Qt Core + QtSql logic: domain, recurrence, validation, store, scheduler
+src/audio/      miniaudio playback (third_party/miniaudio)
 src/app/        QObjects exposed to QML: tray, single instance, settings, window chrome
 src/platform/   Windows-specific code (DWM corners) and generic stubs
 src/qml/        theme/ shell/ navigation/ pages/ controls/ effects/

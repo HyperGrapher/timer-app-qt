@@ -121,6 +121,10 @@ QString SoundService::toLocalPath(const QUrl &url) const
 
 QUrl SoundService::folderUrl(const QString &path) const
 {
+    if (path.isEmpty()) {
+        const QString windows = qEnvironmentVariable("WINDIR");
+        return windows.isEmpty() ? QUrl() : QUrl::fromLocalFile(QDir(windows).filePath(QStringLiteral("Media")));
+    }
     const QFileInfo info(path);
     const QString folder = info.isDir() ? path : info.absolutePath();
     return QUrl::fromLocalFile(folder);

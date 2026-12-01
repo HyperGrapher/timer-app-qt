@@ -27,3 +27,10 @@ add_test(NAME tst_scheduler COMMAND tst_scheduler)
 qt_add_executable(tst_validation tst_validation.cpp)
 target_link_libraries(tst_validation PRIVATE timertool_core Qt6::Test)
 add_test(NAME tst_validation COMMAND tst_validation)
+
+qt_add_executable(tst_models tst_models.cpp
+    ${PROJECT_SOURCE_DIR}/src/app/TimerModel.cpp
+    ${PROJECT_SOURCE_DIR}/src/app/AlarmModel.cpp)
+target_include_directories(tst_models PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(tst_models PRIVATE timertool_core Qt6::Qml Qt6::Test)
+add_test(NAME tst_models COMMAND tst_models)

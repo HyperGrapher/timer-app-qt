@@ -19,52 +19,60 @@ Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
 
 | Milestone | Status |
 |---|---|
-| M0 rename/strip/restructure | **Done** (Lumina -> TimerTool, demo content removed, `src/app`, `src/platform`) |
-| M4 portrait shell + tray + single instance + bottom nav | **Done, needs Windows manual test** (see below) |
-| CI: Windows build published | **Done and verified** (run on 01f91c3 green, `dev-latest` pre-release has the zip) (artifact + rolling `dev-latest` pre-release; tag `v*.*.*` -> release) |
-| M1 domain + recurrence (Qt Core, tests) | **Done** (`src/core/Domain.h`, `Recurrence.*`, `tests/tst_recurrence.cpp`, static lib `timertool_core`). DST tests run on Linux only (TZ switching) |
-| M2 Store (QtSql, schema v1) | **Done** (`src/core/Store.*`, `tests/tst_store.cpp`) |
-| M3 Scheduler + recovery | **Done** (`src/core/Scheduler.*`, 18 tests with a fake clock). Timers run on the monotonic clock; wall deadline only for restart/resume |
-| M5 Timer tab | Not started |
-| M6 Alarm tab | Not started |
-| M7 Audio + completion window | Not started |
-| M8 Completion commands (Win32) | Not started |
-| M9 Stopwatch | Not started |
-| M10 Settings tab + lifecycle events | Not started (Settings page only has Exit) |
-| M11 Polish / a11y / README | Not started |
-| M12 Release v1.0.0 | Not started |
+| M0 rename/strip/restructure | Done |
+| M1 domain + recurrence | Done (`src/core/Domain.h`, `Recurrence.*`, `tst_recurrence`) |
+| M2 Store (QtSql, schema v1) | Done (`src/core/Store.*`, `tst_store`) |
+| M3 Scheduler + recovery | Done (`src/core/Scheduler.*`, `tst_scheduler`, fake clock) |
+| M4 portrait shell, tray, single instance, bottom nav | Done (needs Windows manual test) |
+| M5 Timer tab | Done (`TimerPage`, `TimerCard`, `TimerModel`) |
+| M6 Alarm tab | Done (`AlarmPage`, `AlarmCard`, `AlarmModel`) |
+| M7 Audio + completion window | Done in code (`AudioPlayer`, `SoundService`, `CompletionController`, `CompletionWindow.qml`); **audio untested here (no sound device), needs Windows test** |
+| M8 Completion commands | Done in code (`platform/CommandLauncherWin.cpp`, validation in `core/Validation.*`); compiled in Windows CI, **needs Windows test** |
+| M9 Stopwatch | Done (`StopwatchController`, `StopwatchPage`) |
+| M10 Settings + lifecycle | Done in code (autostart, volume, default sound, typed RESET, exit confirmation, `SystemEvents` for clock change / resume); **needs Windows test** |
+| M11 Polish / a11y | Partly: tooltips on icon buttons, focus rings, accessible names. Not done: Esc/Alt+F4 on completion window, full keyboard pass, reduced-motion toggle (not in spec) |
+| M12 Release v1.0.0 | Not started (workflow exists: tag `v*.*.*`) |
 
-## What exists now
+## Architecture as built
 
-- `src/app/TrayController.*`: tray icon + menu (Open / next-event text / Silence / Exit), toggle on
-  left click, placement near the tray (`placeNear`, pure and testable), hide-on-focus-loss
-  (Windows only, 750 ms grace, `dialogOpen` guard for native dialogs), hides to quit when no tray.
-- `src/app/SingleInstance.*`: `QLocalServer`; second process sends "show". Tested.
-- `src/qml/Main.qml`: fixed-size frameless `Qt.Tool` window, starts hidden, `onClosing` hides,
-  Esc hides, Ctrl+1..4 switch tabs, mood spread from tapped tab.
-- `src/qml/navigation/BottomNav.qml` + `LiquidIndicator.qml` (now axis-aware), `PageHost` has
-  `horizontal`. Pages: `PlaceholderPage` (Timer/Alarm/Stopwatch), `SettingsPage` (Exit only).
-- `DemoTour.qml` adapted (`--tour`). `--autostart` starts hidden.
-- Icons added to `Icons.qml` (clockCountdown, alarm, timer, bell, trash, pencil, plus, arrowLeft,
-  speaker, folderOpen, power). Phosphor has no stopwatch glyph; the Stopwatch tab uses `timer`.
-- Build quirk: QML type registration includes headers by bare name, so `src/app` is on the include path.
+- `src/core` (Qt Core + QtSql, static lib `timertool_core`): `Domain`, `Recurrence`, `Validation`, `Store`, `Scheduler`.
+  The scheduler arms one single-shot timer (max 30 s), measures running timers on the monotonic clock,
+  persists the wall deadline for restart/resume, queues completions, emits `commandRequested` once per completion.
+- `src/audio` (`timertool_audio`): miniaudio wrapper; vendored header in `third_party/miniaudio`.
+- `src/platform`: `CommandLauncher`, `AutoStart`, `SystemEvents`, `PlatformWindow` each with `*Win.cpp` and `*Generic.cpp`.
+- `src/app`: QObjects exposed to QML (`TimerModel`, `AlarmModel`, `StopwatchController`, `CompletionController`,
+  `SoundService`, `SettingsController`, `TrayController`, `AppSettings`, ...). `main.cpp` wires everything.
+  Models take drafts as `QVariantMap` and validate in C++ (`validate`, `save` return an error string).
+- QML: `Main.qml` creates pages as components; `PageHost` loads all pages and reports the tallest `implicitHeight`;
+  the window height follows it (min 660, max screen) so no tab scrolls and switching tabs never resizes.
+  Pages with a list/editor use two `SlidePane`s; the editor keeps its draft when you press Back, Cancel discards it.
+- Data: `AppLocalDataLocation/data/scheduling.db` (`--data-dir` overrides; `--tour` uses a temp folder).
+  Settings INI: `AppConfigLocation/settings.ini`. Autostart Run value name `TimerToolQt`.
 
-## Next steps (in order)
+## Not verified / known gaps
 
-1. ~~M1~~ done. Qt-gotcha: DST gap resolves to the first valid time after the gap (Qt moves 02:30 to 03:30).
-   `timertool_core` will need `Qt6::Sql` once `Store` lands.
-2. **M2** `Store` (schema from FLTK `src/repository.cpp:162-181`, `user_version=1`, recreate on mismatch, WAL,
-   transactions). Data dir `QStandardPaths::AppLocalDataLocation`.
-3. **M3** `Scheduler` + `Clock` + `recover(startup|resume|clockChange)`; tests with fake clock.
-4. M5..M12 per PRD section 8. Add `SystemEvents` (WM_TIMECHANGE / resume) in M10, `CommandLauncher` in M8.
-5. Window size is fixed, so every page must scroll internally when its content is taller than the page area
-   (use a Flickable/ListView); keep the tallest tab (editors) within ~660 px or make it scroll.
+- Everything Windows-specific at runtime (tray, hide/show, completion window focus behavior, sound, commands, autostart,
+  time-change/resume events, DWM corners). CI proves it compiles and unit tests pass.
+- Completion window uses `Qt.WindowDoesNotAcceptFocus` (no focus steal, mouse works, but no keyboard: no Esc dismiss).
+- Undo toast after deleting an inactive item (spec-only) is not implemented (deferred, PRD Q4).
+- Sound/missing-file warnings are shown on cards and in the notification; there is no warning when the *default* sound is missing.
+- `TrayController` has no unit test (needs a display).
+
+## Next steps
+
+1. Test the "Latest dev build" on Windows (list below) and report problems.
+2. Fix issues found; then M11 leftovers (completion window Esc, keyboard pass) and tag `v1.0.0` (M12).
+3. Optional: Undo toast, warning for missing default sound.
 
 ## Manual Windows test of the current build (PRD 9.3 items 1-7)
 
 Download `TimerTool-windows-x64.zip` from the "Latest dev build" pre-release. Check: tray icon, left-click
-shows centered, menu, Exit; X button/Esc hide, clicking elsewhere does NOT hide; second launch shows the window; no taskbar/Alt-Tab entry;
-`--autostart` starts hidden; rounded corners on Windows 11.
+shows centered, menu, Exit (confirms when something is active); X button/Esc hide, clicking elsewhere does NOT hide;
+second launch shows the window; no taskbar/Alt-Tab entry; `--autostart` starts hidden; rounded corners on Windows 11;
+create a 10 s timer, hide the window, wait: completion window appears on top with looping sound, Silence, Dismiss;
+alarm + weekdays; stopwatch laps; sound Browse/Preview/Stop; program on completion (`.bat` hidden/visible, nonzero exit
+shows an error); Settings: startup toggle (check regedit `HKCU\...\Run\TimerToolQt`), volume, reset (type RESET);
+sleep/resume and clock changes with a running timer and alarm.
 Report anything off.
 
 ## Environment notes
