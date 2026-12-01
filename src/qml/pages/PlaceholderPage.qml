@@ -8,7 +8,11 @@ PageBase {
     property string title: ""
     property string subtitle: ""
 
+    implicitHeight: header.implicitHeight + 120
+
     PageHeader {
+        id: header
+
         width: parent.width
         title: page.title
         subtitle: page.subtitle

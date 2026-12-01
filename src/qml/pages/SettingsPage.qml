@@ -7,6 +7,8 @@ PageBase {
 
     required property TrayController tray
 
+    implicitHeight: header.implicitHeight + Theme.spacingXl + exitButton.implicitHeight
+
     PageHeader {
         id: header
 
@@ -18,10 +20,12 @@ PageBase {
     }
 
     SecondaryButton {
+        id: exitButton
+
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.spacingL
+        anchors.top: header.bottom
+        anchors.topMargin: Theme.spacingXl
         glyph: Icons.power
         text: qsTr("Exit TimerTool")
         opacity: page.reveal(1)

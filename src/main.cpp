@@ -115,10 +115,6 @@ int main(int argc, char *argv[])
     QObject::connect(&tray, &TrayController::exitRequested, &app, &QApplication::quit);
     QObject::connect(&singleInstance, &SingleInstance::showRequested, &tray,
                      &TrayController::showWindow);
-#ifndef Q_OS_WIN
-    // Focus handling of window managers varies; hide-on-focus-loss is a Windows behavior.
-    tray.setAutoHideOnFocusLoss(false);
-#endif
 
     QQmlApplicationEngine engine;
     engine.setInitialProperties({

@@ -9,16 +9,6 @@
 
 #include <algorithm>
 
-namespace {
-
-constexpr int kEdgeMargin = 8;
-// A tray click moves focus around; ignoring focus loss briefly keeps the window from
-// hiding right after it was shown.
-constexpr int kIgnoreFocusLossMs = 750;
-constexpr int kFocusCheckDelayMs = 120;
-
-} // namespace
-
 TrayController::TrayController(QObject *parent)
     : QObject(parent)
 {
@@ -44,25 +34,11 @@ TrayController::TrayController(QObject *parent)
         m_tray.show();
     }
 
-    m_focusCheck.setSingleShot(true);
-    m_focusCheck.setInterval(kFocusCheckDelayMs);
-    connect(&m_focusCheck, &QTimer::timeout, this, &TrayController::hideIfFocusLost);
-    connect(qGuiApp, &QGuiApplication::focusWindowChanged, this,
-            &TrayController::onFocusWindowChanged);
 }
 
 void TrayController::setWindow(QQuickWindow *window)
 {
     m_window = window;
-}
-
-void TrayController::setDialogOpen(bool open)
-{
-    if (m_dialogOpen == open) {
-        return;
-    }
-    m_dialogOpen = open;
-    emit dialogOpenChanged();
 }
 
 void TrayController::setNextEventText(const QString &text)
@@ -85,32 +61,22 @@ void TrayController::setSilenceAvailable(bool available)
     emit silenceAvailableChanged();
 }
 
-QPoint TrayController::placeNear(const QRect &anchor, const QRect &screenFull,
-                                 const QRect &screenAvailable, const QSize &size)
+QPoint TrayController::centeredIn(const QRect &screenAvailable, const QSize &size)
 {
-    const QRect area = screenAvailable.adjusted(kEdgeMargin, kEdgeMargin, -kEdgeMargin, -kEdgeMargin);
-    const auto clampX = [&](int x) { return std::clamp(x, area.left(), std::max(area.left(), area.right() - size.width() + 1)); };
-    const auto clampY = [&](int y) { return std::clamp(y, area.top(), std::max(area.top(), area.bottom() - size.height() + 1)); };
+    const QPoint topLeft = screenAvailable.center() - QPoint(size.width() / 2, size.height() / 2);
+    return {std::max(screenAvailable.left(), topLeft.x()), std::max(screenAvailable.top(), topLeft.y())};
+}
 
-    if (anchor.isEmpty()) {
-        return {clampX(area.right() - size.width() + 1), clampY(area.bottom() - size.height() + 1)};
+void TrayController::centerWindow()
+{
+    if (!m_window) {
+        return;
     }
-
-    // The taskbar is the strip between the full screen and its usable area.
-    const bool taskbarOnLeft = screenAvailable.left() > screenFull.left();
-    const bool taskbarOnRight = screenAvailable.right() < screenFull.right();
-    const bool taskbarOnTop = screenAvailable.top() > screenFull.top();
-    const QPoint center = anchor.center();
-    if (taskbarOnLeft) {
-        return {area.left(), clampY(center.y() - size.height() / 2)};
+    QScreen *screen = m_window->screen();
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
     }
-    if (taskbarOnRight) {
-        return {clampX(area.right() - size.width() + 1), clampY(center.y() - size.height() / 2)};
-    }
-    if (taskbarOnTop) {
-        return {clampX(center.x() - size.width() / 2), area.top()};
-    }
-    return {clampX(center.x() - size.width() / 2), clampY(area.bottom() - size.height() + 1)};
+    m_window->setPosition(centeredIn(screen->availableGeometry(), m_window->size()));
 }
 
 void TrayController::showWindow()
@@ -118,15 +84,13 @@ void TrayController::showWindow()
     if (!m_window) {
         return;
     }
-    const QRect trayRect = m_tray.geometry();
-    QScreen *screen = trayRect.isEmpty() ? QGuiApplication::screenAt(QCursor::pos())
-                                         : QGuiApplication::screenAt(trayRect.center());
-    if (!screen) {
-        screen = QGuiApplication::primaryScreen();
+    // Open on the screen the user is working on (where the cursor is).
+    if (!m_window->isVisible()) {
+        if (QScreen *screen = QGuiApplication::screenAt(QCursor::pos())) {
+            m_window->setScreen(screen);
+        }
+        centerWindow();
     }
-    m_window->setPosition(
-        placeNear(trayRect, screen->geometry(), screen->availableGeometry(), m_window->size()));
-    m_sinceShown.start();
     m_window->show();
     m_window->raise();
     m_window->requestActivate();
@@ -152,30 +116,7 @@ void TrayController::requestExit()
 
 void TrayController::onActivated(QSystemTrayIcon::ActivationReason reason)
 {
-    if (reason != QSystemTrayIcon::Trigger) {
-        return;
+    if (reason == QSystemTrayIcon::Trigger) {
+        showWindow();
     }
-    if (m_window && m_window->isVisible() && m_sinceShown.hasExpired(kIgnoreFocusLossMs)) {
-        hideWindow();
-        return;
-    }
-    showWindow();
-}
-
-void TrayController::onFocusWindowChanged()
-{
-    if (m_autoHide && m_window && m_window->isVisible() && !QGuiApplication::focusWindow()) {
-        m_focusCheck.start();
-    }
-}
-
-void TrayController::hideIfFocusLost()
-{
-    if (!m_window || !m_window->isVisible() || m_dialogOpen || QGuiApplication::focusWindow()) {
-        return;
-    }
-    if (!m_sinceShown.hasExpired(kIgnoreFocusLossMs)) {
-        return;
-    }
-    hideWindow();
 }

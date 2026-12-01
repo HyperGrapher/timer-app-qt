@@ -9,10 +9,10 @@ Rules: `AGENTS.md` (small concrete classes, one `build/` folder, no overengineer
 
 ## Decisions taken (open questions not yet answered by the user: PRD defaults used)
 
-Window 400x720 (Q1), separate data folder / Run-key value `TimerToolQt` (Q2), miniaudio vendored +
+Window width 400 (grows if a page sets `implicitWidth`), height fits the current page (min 480, max screen) (Q1), separate data folder / Run-key value `TimerToolQt` (Q2), miniaudio vendored +
 QtSql + no vcpkg (Q3), follow the FLTK *spec* where code differs, Undo toast deferred (Q4),
 `QSystemTrayIcon` + Widgets (Q5), `QLocalServer` single instance (Q6), Hide button only, no
-minimize/maximize (Q7), re-place near the tray on every show (Q8), tab moods = Palettes order (Q9),
+minimize/maximize (Q7), **window opens centered on the screen under the cursor** (user request; no tray-relative placement) (Q8), tab moods = Palettes order (Q9),
 Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
 
 ## Milestone status
@@ -57,14 +57,15 @@ Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
    transactions). Data dir `QStandardPaths::AppLocalDataLocation`.
 3. **M3** `Scheduler` + `Clock` + `recover(startup|resume|clockChange)`; tests with fake clock.
 4. M5..M12 per PRD section 8. Add `SystemEvents` (WM_TIMECHANGE / resume) in M10, `CommandLauncher` in M8.
-5. Add a small `tst_trayplacement` test for `TrayController::placeNear` (not written yet).
+5. Pages must expose `implicitHeight` (and optionally `implicitWidth`) from their content, not anchors; long lists
+   scroll inside the page once the window reaches the screen limit (`Main.qml` `maxContentHeight`).
 
 ## Manual Windows test of the current build (PRD 9.3 items 1-7)
 
 Download `TimerTool-windows-x64.zip` from the "Latest dev build" pre-release. Check: tray icon, left-click
-toggle, menu, Exit; Hide button/Esc/focus-loss hide; second launch shows the window; no taskbar/Alt-Tab entry;
-window opens next to the tray on each taskbar edge; `--autostart` starts hidden; rounded corners on Windows 11.
-Report anything off (known risk R1: tray click vs focus-loss hide interplay).
+shows centered, menu, Exit; X button/Esc hide, clicking elsewhere does NOT hide; second launch shows the window; no taskbar/Alt-Tab entry;
+`--autostart` starts hidden; rounded corners on Windows 11.
+Report anything off.
 
 ## Environment notes
 
