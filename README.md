@@ -3,8 +3,20 @@
 Windows alarm / timer / stopwatch tray app, ported from the FLTK version to Qt Quick.
 Portrait, frameless window; closing it hides it to the tray.
 
-Status: **feature complete in code, awaiting Windows testing.** See [docs/PRD.md](docs/PRD.md) for the plan and
+Status: **feature complete and tested on Windows.** See [docs/PRD.md](docs/PRD.md) for the plan and
 [docs/PROGRESS.md](docs/PROGRESS.md) for what is done and what comes next.
+
+## Screenshots
+
+| Timers | Alarms | Stopwatch | Settings |
+|---|---|---|---|
+| ![Timers](docs/screenshots/02-timer-list.png) | ![Alarms](docs/screenshots/05-alarm-list.png) | ![Stopwatch](docs/screenshots/07-stopwatch.png) | ![Settings](docs/screenshots/08-settings.png) |
+
+| Timer editor | Alarm editor |
+|---|---|
+| ![Timer editor](docs/screenshots/03b-timer-editor-command.png) | ![Alarm editor](docs/screenshots/06-alarm-editor.png) |
+
+(Generated with `TimerTool --tour <dir>` on Linux.)
 
 ## Download a test build (Windows)
 
