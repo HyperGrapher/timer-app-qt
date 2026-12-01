@@ -1,11 +1,16 @@
 #include <cstdlib>
 
 #include <QCommandLineParser>
+#include <QDateTime>
+#include <QFile>
+#include <QMessageBox>
+#include <QMutex>
 #include <QDir>
 #include <QFont>
 #include <QFontDatabase>
 #include <QApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QStandardPaths>
@@ -25,6 +30,7 @@
 #include "core/Scheduler.h"
 #include "core/Store.h"
 #include "platform/CommandLauncher.h"
+#include "platform/CrashLog.h"
 #include "platform/SystemEvents.h"
 
 namespace {
@@ -101,6 +107,40 @@ void loadBundledFonts()
     QGuiApplication::setFont(uiFont);
 }
 
+// A GUI program on Windows has no console, so every message goes to a log file next to the
+// database. This is what makes a failed start diagnosable.
+QFile *g_logFile = nullptr;
+
+void writeLogMessage(QtMsgType, const QMessageLogContext &, const QString &message)
+{
+    static QMutex mutex;
+    const QMutexLocker locker(&mutex);
+    if (g_logFile && g_logFile->isOpen()) {
+        const QString line = QDateTime::currentDateTime().toString(Qt::ISODateWithMs) + QLatin1Char(' ') + message
+                             + QLatin1Char('\n');
+        g_logFile->write(line.toUtf8());
+        g_logFile->flush();
+    }
+}
+
+void startLogging(QFile &file, const QString &directory)
+{
+    QDir().mkpath(directory);
+    file.setFileName(QDir(directory).filePath(QStringLiteral("timertool.log")));
+    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        g_logFile = &file;
+        qInstallMessageHandler(writeLogMessage);
+        CrashLog::install(file.fileName());
+    }
+}
+
+void fail(const QString &title, const QString &details)
+{
+    qCritical().noquote() << title << details;
+    QMessageBox::critical(nullptr, QStringLiteral("TimerTool"),
+                          title + QStringLiteral("\n\n") + details + QStringLiteral("\n\nSee timertool.log in the data folder."));
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -120,7 +160,21 @@ int main(int argc, char *argv[])
         return EXIT_SUCCESS;
     }
 
+    QFile logFile;
+    QString dataDirectory = options.dataDirectory;
+    QTemporaryDir tourData;
+    if (dataDirectory.isEmpty()) {
+        dataDirectory = isTour ? tourData.path()
+                               : QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)
+                                     + QStringLiteral("/data");
+    }
+    if (!isTour) {
+        startLogging(logFile, dataDirectory);
+    }
+    qInfo() << "TimerTool" << PROJECT_VERSION_STRING << "starting; data folder" << dataDirectory;
+
     loadBundledFonts();
+    qInfo() << "fonts loaded";
     // Every control is custom-styled, so use the style designed for customization; native
     // styles would ignore or fight the custom backgrounds.
     QQuickStyle::setStyle(QStringLiteral("Basic"));
@@ -129,15 +183,12 @@ int main(int argc, char *argv[])
     AppSettings settings(options.settingsPath);
     // Everything the timers need lives outside the UI: the window can be hidden or even
     // destroyed while alarms keep firing.
-    // A tour must not touch real data: it works in a throw-away folder.
-    QTemporaryDir tourData;
-    QString dataDirectory = options.dataDirectory;
-    if (dataDirectory.isEmpty()) {
-        dataDirectory = isTour ? tourData.path()
-                               : QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)
-                                     + QStringLiteral("/data");
-    }
     timertool::Store store(dataDirectory);
+    if (!store.isOpen()) {
+        fail(QStringLiteral("Could not open the timer database."), store.databasePath());
+        return EXIT_FAILURE;
+    }
+    qInfo() << "store opened";
     timertool::Scheduler scheduler(store, timertool::Clock::system());
     SoundService sound;
     CommandLauncher launcher;
@@ -198,10 +249,17 @@ int main(int argc, char *argv[])
     QObject::connect(&tray, &TrayController::quitConfirmed, &app, &QApplication::quit);
     scheduler.start();
     updateTray();
+    qInfo() << "scheduler started; tray available:" << tray.isTrayAvailable();
     QObject::connect(&singleInstance, &SingleInstance::showRequested, &tray,
                      &TrayController::showWindow);
 
     QQmlApplicationEngine engine;
+    QStringList qmlWarnings;
+    QObject::connect(&engine, &QQmlEngine::warnings, &engine, [&qmlWarnings](const QList<QQmlError> &warnings) {
+        for (const QQmlError &warning : warnings) {
+            qmlWarnings << warning.toString();
+        }
+    });
     engine.setInitialProperties({
         {QStringLiteral("chrome"), QVariant::fromValue(&chrome)},
         {QStringLiteral("appSettings"), QVariant::fromValue(&settings)},
@@ -217,10 +275,13 @@ int main(int argc, char *argv[])
     });
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/TimerTool/Main.qml")));
     if (engine.rootObjects().isEmpty()) {
+        fail(QStringLiteral("The user interface could not be loaded."), qmlWarnings.join(QLatin1Char('\n')));
         return EXIT_FAILURE;
     }
+    qInfo() << "interface loaded";
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (!window) {
+        fail(QStringLiteral("The main window is missing."), qmlWarnings.join(QLatin1Char('\n')));
         return EXIT_FAILURE;
     }
     chrome.attach(*window);
@@ -230,5 +291,6 @@ int main(int argc, char *argv[])
     if (isTour || !tray.isTrayAvailable() || !options.autostart) {
         tray.showWindow();
     }
+    qInfo() << "running";
     return QApplication::exec();
 }

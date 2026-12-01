@@ -58,6 +58,7 @@ set(TIMERTOOL_CPP_SOURCES
 
 list(APPEND TIMERTOOL_CPP_SOURCES
     src/platform/AutoStart.h
+    src/platform/CrashLog.h
     src/platform/CommandLauncher.h
     src/platform/SystemEvents.h
 )
@@ -65,6 +66,7 @@ if(WIN32)
     list(APPEND TIMERTOOL_CPP_SOURCES
         src/platform/AutoStartWin.cpp
         src/platform/CommandLauncherWin.cpp
+        src/platform/CrashLogWin.cpp
         src/platform/PlatformWindowWin.cpp
         src/platform/SystemEventsWin.cpp
     )
@@ -72,6 +74,7 @@ else()
     list(APPEND TIMERTOOL_CPP_SOURCES
         src/platform/AutoStartGeneric.cpp
         src/platform/CommandLauncherGeneric.cpp
+        src/platform/CrashLogGeneric.cpp
         src/platform/PlatformWindowGeneric.cpp
         src/platform/SystemEventsGeneric.cpp
     )

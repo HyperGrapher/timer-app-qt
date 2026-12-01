@@ -35,20 +35,30 @@ Item {
         height: input.height
         glyph: Icons.folderOpen
         text: qsTr("Browse…")
-        onClicked: dialog.open()
+        onClicked: {
+            if (dialogLoader.item)
+                dialogLoader.item.open();
+            else
+                dialogLoader.active = true;
+        }
     }
 
-    FileDialog {
-        id: dialog
+    // The native dialog is created only when Browse is pressed, not at startup.
+    Loader {
+        id: dialogLoader
 
-        title: field.title
-        nameFilters: field.nameFilters
-        currentFolder: field.sound.folderUrl(field.settings.lastSoundDirectory)
-        onAccepted: {
-            const path = field.sound.toLocalPath(selectedFile);
-            input.text = path;
-            field.settings.setLastSoundDirectory(path.substring(0, Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"))));
-            field.edited(path);
+        active: false
+        sourceComponent: FileDialog {
+            title: field.title
+            nameFilters: field.nameFilters
+            currentFolder: field.sound.folderUrl(field.settings.lastSoundDirectory)
+            onAccepted: {
+                const path = field.sound.toLocalPath(selectedFile);
+                input.text = path;
+                field.settings.setLastSoundDirectory(path.substring(0, Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"))));
+                field.edited(path);
+            }
         }
+        onLoaded: item.open()
     }
 }

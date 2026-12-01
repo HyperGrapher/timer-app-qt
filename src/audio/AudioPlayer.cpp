@@ -20,14 +20,24 @@ struct AudioPlayer::Implementation
     QString lastError;
 };
 
+// The audio device is opened on first use, not at startup: a missing or slow audio driver
+// must never be able to delay or break starting the app.
 AudioPlayer::AudioPlayer()
     : m_impl(std::make_unique<Implementation>())
 {
-    const ma_result result = ma_engine_init(nullptr, &m_impl->engine);
-    m_impl->isEngineReady = result == MA_SUCCESS;
-    if (!m_impl->isEngineReady) {
-        m_impl->lastError = QString::fromUtf8(ma_result_description(result));
+}
+
+static bool ensureEngine(AudioPlayer::Implementation &impl)
+{
+    if (impl.isEngineReady) {
+        return true;
     }
+    const ma_result result = ma_engine_init(nullptr, &impl.engine);
+    impl.isEngineReady = result == MA_SUCCESS;
+    if (!impl.isEngineReady) {
+        impl.lastError = QString::fromUtf8(ma_result_description(result));
+    }
+    return impl.isEngineReady;
 }
 
 AudioPlayer::~AudioPlayer()
@@ -38,11 +48,6 @@ AudioPlayer::~AudioPlayer()
     }
 }
 
-bool AudioPlayer::isAvailable() const
-{
-    return m_impl->isEngineReady;
-}
-
 bool AudioPlayer::play(const QString &path, bool loop)
 {
     stop();
@@ -50,8 +55,8 @@ bool AudioPlayer::play(const QString &path, bool loop)
     if (path.isEmpty()) {
         return true;
     }
-    if (!m_impl->isEngineReady) {
-        m_impl->lastError = QStringLiteral("The audio output device is unavailable.");
+    if (!ensureEngine(*m_impl)) {
+        m_impl->lastError = QStringLiteral("The audio output device is unavailable (%1).").arg(m_impl->lastError);
         return false;
     }
 
