@@ -50,6 +50,17 @@ QtObject {
     readonly property string sliders: "\ue434"
     readonly property string eye: "\ue220"
     readonly property string cube: "\ue1da"
+    readonly property string clockCountdown: "\ued2c"
+    readonly property string alarm: "\ue006"
+    readonly property string timer: "\ue492"
+    readonly property string bell: "\ue0ce"
+    readonly property string trash: "\ue4a6"
+    readonly property string pencil: "\ue3b4"
+    readonly property string plus: "\ue3d4"
+    readonly property string arrowLeft: "\ue058"
+    readonly property string speaker: "\ue44a"
+    readonly property string folderOpen: "\ue256"
+    readonly property string power: "\ue3da"
     readonly property string flask: "\ue79e"
 
     function named(name) {

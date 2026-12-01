@@ -1,7 +1,7 @@
 import QtQuick
 
-// Shows one page at a time with a cross-fade and a short vertical slide whose direction
-// follows the sidebar (moving down the list makes content rise).
+// Shows one page at a time with a cross-fade and a short slide whose direction follows the
+// navigation order.
 //
 // Each slot has a "presence" (0..1) and an "offset". Switching restarts short animations
 // from the current values, so rapid switching retargets instead of queuing. Pages are
@@ -11,6 +11,8 @@ Item {
     id: host
 
     property list<Component> pages
+    // Slide axis: vertical for stacked content, horizontal for tabs in a bottom bar.
+    property bool horizontal: false
     readonly property int currentIndex: internal.currentIndex
     readonly property int direction: internal.direction
 
@@ -62,7 +64,10 @@ Item {
             visible: presence > 0.001
             enabled: isCurrent
             opacity: presence
-            transform: Translate { y: slot.offset }
+            transform: Translate {
+                x: host.horizontal ? slot.offset : 0
+                y: host.horizontal ? 0 : slot.offset
+            }
 
             onIsCurrentChanged: {
                 if (isCurrent)

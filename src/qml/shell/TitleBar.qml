@@ -1,21 +1,13 @@
 import QtQuick
+import QtQuick.Controls
 
-// Custom title area: drag to move, double-click to maximize/restore, window buttons on the
-// right. It sits below the rest of the UI, so presses on controls never reach it, while
-// presses on empty space (including the sidebar's logo area) do.
+// Custom title area: drag to move and a Hide button on the right. It sits below the rest
+// of the UI, so presses on controls never reach it, while presses on empty space do.
 Item {
     id: titleBar
 
     required property Window window
-    readonly property bool maximized: window.visibility === Window.Maximized
-                                      || window.visibility === Window.FullScreen
-
-    function toggleMaximize() {
-        if (maximized)
-            window.showNormal();
-        else
-            window.showMaximized();
-    }
+    signal hideRequested
 
     implicitHeight: Theme.titleBarHeight
 
@@ -25,34 +17,25 @@ Item {
         onActiveChanged: if (active) titleBar.window.startSystemMove()
     }
 
-    TapHandler {
-        acceptedButtons: Qt.LeftButton
-        gesturePolicy: TapHandler.DragThreshold
-        onDoubleTapped: titleBar.toggleMaximize()
+    Text {
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.pageMargin
+        anchors.verticalCenter: parent.verticalCenter
+        text: "TimerTool"
+        color: Theme.textPrimary
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontHeading
+        font.weight: Font.Bold
+        font.letterSpacing: 0.3
     }
 
-    Row {
-        id: buttons
-
+    WindowButton {
         anchors.right: parent.right
         anchors.rightMargin: Theme.spacingS + 2
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-
-        WindowButton {
-            glyph: Icons.minus
-            onClicked: titleBar.window.showMinimized()
-        }
-
-        WindowButton {
-            glyph: titleBar.maximized ? Icons.copy : Icons.square
-            onClicked: titleBar.toggleMaximize()
-        }
-
-        WindowButton {
-            glyph: Icons.close
-            danger: true
-            onClicked: titleBar.window.close()
-        }
+        glyph: Icons.close
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Hide to tray")
+        onClicked: titleBar.hideRequested()
     }
 }

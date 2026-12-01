@@ -6,7 +6,7 @@ on:
       - '**'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -70,8 +70,41 @@ jobs:
         run: |
           mkdir -p tour
           xvfb-run -a -s "-screen 0 1400x900x24" \
-            ./build/Lumina --tour "$PWD/tour" --settings "$PWD/tour-settings.ini" 2>&1 | tee tour.log
+            ./build/TimerTool --tour "$PWD/tour" --settings "$PWD/tour-settings.ini" 2>&1 | tee tour.log
           grep -q "TOUR stress OK" tour.log
+
+      - name: Package Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $package = "${{ github.workspace }}\dist\TimerTool-windows-x64"
+          New-Item -ItemType Directory -Force $package | Out-Null
+          Copy-Item build\TimerTool.exe $package
+          windeployqt --release --compiler-runtime --qmldir src\qml --dir $package "$package\TimerTool.exe"
+          Compress-Archive -Path $package -DestinationPath dist\TimerTool-windows-x64.zip
+
+      - name: Upload Windows build
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v5
+        with:
+          name: TimerTool-windows-x64
+          path: dist/TimerTool-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish latest Windows build as pre-release
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # One rolling pre-release holds the newest build, so it can be downloaded without
+          # opening the workflow run. Real releases use the v*.*.* tag workflow.
+          gh release delete dev-latest --cleanup-tag --yes || true
+          gh release create dev-latest dist/TimerTool-windows-x64.zip \
+            --prerelease --target "${{ github.sha }}" \
+            --title "Latest dev build" \
+            --notes "Automatic build of ${{ github.ref_name }} at ${{ github.sha }}. Unzip and run TimerTool.exe."
 
       - name: Upload screenshots
         if: runner.os == 'Linux'

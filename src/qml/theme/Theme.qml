@@ -33,10 +33,12 @@ QtObject {
 
     // Window shell
     readonly property int windowShadowMargin: 18
+    readonly property int windowWidth: 400
+    readonly property int windowHeight: 720
     readonly property int titleBarHeight: 44
-    readonly property int sidebarWidth: 236
-    readonly property int sidebarInset: 10
-    readonly property int resizeGrip: 6
+    readonly property int navHeight: 64
+    readonly property int navInset: 12
+    readonly property int pageMargin: 20
 
     // Text
     readonly property color textPrimary: "#F7F5FF"

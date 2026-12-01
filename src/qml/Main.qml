@@ -1,51 +1,61 @@
 import QtQuick
-import Lumina
+import TimerTool
 
-// Root window: wires the window shell, ambient background, sidebar and pages together.
+// Root window: fixed-size, frameless, portrait. Closing or hiding it never quits; the tray
+// controller decides when it is shown. Wires the background, bottom navigation and pages.
 Window {
     id: root
 
     required property WindowChrome chrome
     required property AppSettings appSettings
-    required property TaskSimulator taskSimulator
-    required property CollectionModel collectionModel
+    required property TrayController tray
     required property bool reducedMotionForced
     required property string tourDirectory
 
-    readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property bool shown: visible && visibility !== Window.Minimized && visibility !== Window.Hidden
-    // All decorative endless motion depends on this one flag.
+    // All decorative endless motion depends on this one flag, so a hidden window renders nothing.
     readonly property bool ambientActive: shown && appSettings.ambientEnabled && !Motion.reducedMotion
-    readonly property real frameMargin: chrome.translucent && !maximized ? Theme.windowShadowMargin : 0
-    readonly property real cornerRadius: chrome.translucent && !maximized ? Theme.radiusWindow : 0
+    readonly property real frameMargin: chrome.translucent ? Theme.windowShadowMargin : 0
+    readonly property real cornerRadius: chrome.translucent ? Theme.radiusWindow : 0
 
     readonly property var sections: [
-        { title: qsTr("Overview"), glyph: Icons.house },
-        { title: qsTr("Collections"), glyph: Icons.squaresFour },
-        { title: qsTr("Activity"), glyph: Icons.pulse },
-        { title: qsTr("Preferences"), glyph: Icons.gearSix }
+        { title: qsTr("Timer"), glyph: Icons.clockCountdown, badge: 0 },
+        { title: qsTr("Alarm"), glyph: Icons.alarm, badge: 0 },
+        { title: qsTr("Stopwatch"), glyph: Icons.timer, badge: 0 },
+        { title: qsTr("Settings"), glyph: Icons.gearSix, badge: 0 }
     ]
 
-    // Switches section: moves the sidebar pill, spreads the new mood from the clicked icon,
-    // re-tints the accent and transitions the page. Safe to call at any rate.
-    function navigate(index, originInSidebar) {
+    // Switches tab: moves the pill, spreads the new mood from the tapped icon, re-tints the
+    // accent and transitions the page. Safe to call at any rate.
+    function navigate(index, originInNav) {
         if (index === Theme.section)
             return;
-        const origin = sidebar.mapToItem(background, originInSidebar.x, originInSidebar.y);
+        const origin = nav.mapToItem(background, originInNav.x, originInNav.y);
         background.spreadMood(Palettes.moods[index], origin);
         Theme.section = index;
         pageHost.show(index);
         appSettings.lastSection = index;
     }
 
-    width: 1180
-    height: 760
-    minimumWidth: 940
-    minimumHeight: 620
-    visible: true
-    title: "Lumina"
-    flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowMinMaxButtonsHint
+    width: Theme.windowWidth + 2 * frameMargin
+    height: Theme.windowHeight + 2 * frameMargin
+    minimumWidth: width
+    maximumWidth: width
+    minimumHeight: height
+    maximumHeight: height
+    // The tray controller shows the window; it starts hidden.
+    visible: false
+    title: "TimerTool"
+    // Tool: no taskbar button and not in Alt-Tab.
+    flags: Qt.Tool | Qt.FramelessWindowHint
     color: chrome.translucent ? "transparent" : Palettes.moods[Theme.section].base
+
+    onClosing: close => {
+        close.accepted = false;
+        tray.hideWindow();
+    }
+
+    onVisibleChanged: if (visible && !Motion.reducedMotion) introAnimation.restart()
 
     Binding {
         target: Motion
@@ -64,8 +74,6 @@ Window {
         Theme.section = section;
         background.setMood(Palettes.moods[section]);
         pageHost.showImmediately(section);
-        if (!Motion.reducedMotion)
-            introAnimation.start();
     }
 
     AmbientClock {
@@ -107,59 +115,63 @@ Window {
             anchors.right: parent.right
             anchors.top: parent.top
             window: root
-        }
-
-        Sidebar {
-            id: sidebar
-
-            x: Theme.sidebarInset
-            y: Theme.sidebarInset
-            width: Theme.sidebarWidth
-            height: parent.height - 2 * Theme.sidebarInset
-            sections: root.sections
-            currentIndex: Theme.section
-            reducedMotion: Motion.reducedMotion
-            focus: true
-            onActivated: (index, origin) => root.navigate(index, origin)
-            onReducedMotionToggled: enabled => root.appSettings.reducedMotion = enabled
+            onHideRequested: root.tray.hideWindow()
         }
 
         PageHost {
             id: pageHost
 
-            anchors.left: sidebar.right
-            anchors.leftMargin: 40
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.pageMargin
             anchors.right: parent.right
-            anchors.rightMargin: 40
+            anchors.rightMargin: Theme.pageMargin
             anchors.top: parent.top
-            anchors.topMargin: Theme.titleBarHeight + 14
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 26
+            anchors.topMargin: Theme.titleBarHeight + 8
+            anchors.bottom: nav.top
+            anchors.bottomMargin: Theme.spacingM
+            horizontal: true
 
             pages: [
                 Component {
-                    OverviewPage {
-                        ambientTime: ambientClock.time
-                        onRunDemoRequested: root.taskSimulator.start()
+                    PlaceholderPage {
+                        title: qsTr("Timer")
+                        subtitle: qsTr("Countdown timers will appear here.")
                     }
                 },
                 Component {
-                    CollectionsPage {
-                        collection: root.collectionModel
+                    PlaceholderPage {
+                        title: qsTr("Alarm")
+                        subtitle: qsTr("Alarms will appear here.")
                     }
                 },
                 Component {
-                    ActivityPage {
-                        simulator: root.taskSimulator
-                        ambientActive: root.ambientActive
+                    PlaceholderPage {
+                        title: qsTr("Stopwatch")
+                        subtitle: qsTr("A stopwatch with laps will appear here.")
                     }
                 },
                 Component {
-                    PreferencesPage {
-                        settings: root.appSettings
+                    SettingsPage {
+                        tray: root.tray
                     }
                 }
             ]
+        }
+
+        BottomNav {
+            id: nav
+
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.navInset
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.navInset
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.navInset
+            height: Theme.navHeight
+            sections: root.sections
+            currentIndex: Theme.section
+            focus: true
+            onActivated: (index, origin) => root.navigate(index, origin)
         }
 
         PerformanceOverlay {
@@ -180,28 +192,25 @@ Window {
         }
     }
 
-    ResizeBorder {
-        anchors.fill: parent
-        window: root
-        outside: root.frameMargin
-        visible: !root.maximized
-    }
-
     Shortcut {
         sequences: ["Ctrl+1"]
-        onActivated: sidebar.select(0)
+        onActivated: nav.select(0)
     }
     Shortcut {
         sequences: ["Ctrl+2"]
-        onActivated: sidebar.select(1)
+        onActivated: nav.select(1)
     }
     Shortcut {
         sequences: ["Ctrl+3"]
-        onActivated: sidebar.select(2)
+        onActivated: nav.select(2)
     }
     Shortcut {
         sequences: ["Ctrl+4"]
-        onActivated: sidebar.select(3)
+        onActivated: nav.select(3)
+    }
+    Shortcut {
+        sequences: ["Escape"]
+        onActivated: root.tray.hideWindow()
     }
 
     Loader {
@@ -210,7 +219,7 @@ Window {
             window: root
             outputDirectory: root.tourDirectory
             host: pageHost
-            onNavigateRequested: index => sidebar.select(index)
+            onNavigateRequested: index => nav.select(index)
         }
     }
 }

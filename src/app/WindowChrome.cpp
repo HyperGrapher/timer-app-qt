@@ -1,8 +1,8 @@
-#include "WindowChrome.h"
+#include "app/WindowChrome.h"
 
 #include <QQuickWindow>
 
-#include "PlatformWindow.h"
+#include "platform/PlatformWindow.h"
 
 WindowChrome::WindowChrome(bool translucencyAllowed, QObject *parent)
     : QObject(parent)

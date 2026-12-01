@@ -1,6 +1,6 @@
 import QtQuick
 
-// Automated tour used for verification (--tour <dir>): visits every section, saves
+// Automated tour used for verification (--tour <dir>): visits every tab, saves
 // screenshots (also one mid-transition), then hammers the navigation with rapid switching
 // and checks that exactly one page ends up fully visible. Prints a result line and quits.
 Item {
@@ -18,16 +18,14 @@ Item {
     readonly property var stressPattern: [1, 3, 0, 2, 3, 1, 2, 0]
 
     readonly property var steps: [
-        { wait: 1400, run: () => capture("01-overview") },
+        { wait: 1400, run: () => capture("01-timer") },
         { wait: 0, run: () => navigateRequested(1) },
-        { wait: 120, run: () => capture("02-transition-to-collections") },
-        { wait: 1300, run: () => capture("03-collections") },
+        { wait: 120, run: () => capture("02-transition-to-alarm") },
+        { wait: 1300, run: () => capture("03-alarm") },
         { wait: 0, run: () => navigateRequested(2) },
-        { wait: 1300, run: () => capture("04-activity") },
-        { wait: 0, run: () => window.taskSimulator.start() },
-        { wait: 4200, run: () => capture("05-activity-running") },
+        { wait: 1300, run: () => capture("04-stopwatch") },
         { wait: 0, run: () => navigateRequested(3) },
-        { wait: 1300, run: () => capture("06-preferences") },
+        { wait: 1300, run: () => capture("05-settings") },
         { wait: 0, run: () => startStress() }
     ]
 
@@ -66,7 +64,7 @@ Item {
         }
         console.log("TOUR stress", ok ? "OK" : "FAILED", "current", host.currentIndex,
                     "expected", expected, "presences", JSON.stringify(presences));
-        capture("07-after-rapid-switching");
+        capture("06-after-rapid-switching");
         quitTimer.start();
     }
 

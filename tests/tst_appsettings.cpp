@@ -2,7 +2,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-#include "AppSettings.h"
+#include "app/AppSettings.h"
 
 class AppSettingsTest final : public QObject
 {
