@@ -1,9 +1,8 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs
 import TimerTool
 
-// Text field with a Browse button that opens the native file picker. The picker starts in
+// Text field with a Browse button that opens the native file picker (QFileDialog, from C++). The picker starts in
 // the folder of the last browsed sound or program.
 Item {
     id: field
@@ -36,29 +35,13 @@ Item {
         glyph: Icons.folderOpen
         text: qsTr("Browse…")
         onClicked: {
-            if (dialogLoader.item)
-                dialogLoader.item.open();
-            else
-                dialogLoader.active = true;
+            const path = field.sound.browseFile(field.title, field.nameFilters,
+                                                field.settings.lastSoundDirectory);
+            if (path.length === 0)
+                return;
+            input.text = path;
+            field.settings.setLastSoundDirectory(path.substring(0, Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"))));
+            field.edited(path);
         }
-    }
-
-    // The native dialog is created only when Browse is pressed, not at startup.
-    Loader {
-        id: dialogLoader
-
-        active: false
-        sourceComponent: FileDialog {
-            title: field.title
-            nameFilters: field.nameFilters
-            currentFolder: field.sound.folderUrl(field.settings.lastSoundDirectory)
-            onAccepted: {
-                const path = field.sound.toLocalPath(selectedFile);
-                input.text = path;
-                field.settings.setLastSoundDirectory(path.substring(0, Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"))));
-                field.edited(path);
-            }
-        }
-        onLoaded: item.open()
     }
 }

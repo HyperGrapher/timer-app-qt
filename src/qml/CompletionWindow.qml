@@ -14,6 +14,8 @@ Window {
     width: 360
     height: content.implicitHeight + 2 * Theme.spacingXl
     visible: completion.active
+    // A top-level window: it must not follow the (possibly hidden) main window.
+    transientParent: null
     title: qsTr("TimerTool")
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
     color: base

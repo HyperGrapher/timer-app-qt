@@ -37,6 +37,8 @@ public:
     Q_INVOKABLE bool fileExists(const QString &path) const;
     Q_INVOKABLE QString toLocalPath(const QUrl &url) const;
     Q_INVOKABLE QUrl folderUrl(const QString &path) const;
+    // Opens the native file picker (empty string when cancelled).
+    Q_INVOKABLE QString browseFile(const QString &title, const QStringList &nameFilters, const QString &startPath) const;
     // Windows Media Alarm01.wav, else Windows Notify Calendar.wav, else empty.
     [[nodiscard]] static QString systemDefaultSound();
 

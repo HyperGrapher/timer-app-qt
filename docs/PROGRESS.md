@@ -86,3 +86,5 @@ Report anything off.
 - Timer/Alarm editors use `pages/EditorPane.qml`: fixed header and footer (Cancel + Start/Add/Save) above the tab bar, scrollable form in between. The window height ignores the optional "Run a program" fields (`optionalHeight`), so enabling it scrolls instead of resizing.
 - `CommandSection` shows its fields only while "Run a program when done" is on (animated).
 - `--tour` captures `03b`/`06b` editor screenshots with the program fields open.
+- Completion popup is a top-level window (`transientParent: null`) so it shows centered even while the main window is hidden in the tray.
+- Browse buttons use `SoundService::browseFile` (native `QFileDialog` from C++) instead of QML `FileDialog`, which did not open on Windows.

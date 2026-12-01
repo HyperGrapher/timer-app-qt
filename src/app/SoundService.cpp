@@ -1,6 +1,7 @@
 #include "app/SoundService.h"
 
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
 
 namespace {
@@ -117,6 +118,15 @@ bool SoundService::fileExists(const QString &path) const
 QString SoundService::toLocalPath(const QUrl &url) const
 {
     return url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toString();
+}
+
+QString SoundService::browseFile(const QString &title, const QStringList &nameFilters,
+                                 const QString &startPath) const
+{
+    const QString folder = folderUrl(startPath).toLocalFile();
+    const QString filter = nameFilters.join(QStringLiteral(";;"));
+    const QString chosen = QFileDialog::getOpenFileName(nullptr, title, folder, filter);
+    return chosen.isEmpty() ? QString() : QDir::toNativeSeparators(chosen);
 }
 
 QUrl SoundService::folderUrl(const QString &path) const
