@@ -1,5 +1,6 @@
 #include <cstdlib>
 
+#include <QIcon>
 #include <QCommandLineParser>
 #include <QDateTime>
 #include <QFile>
@@ -146,6 +147,7 @@ void fail(const QString &title, const QString &details)
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/app_icon.png")));
     QApplication::setApplicationName(QStringLiteral("TimerTool"));
     QApplication::setApplicationVersion(QStringLiteral(PROJECT_VERSION_STRING));
     // The window hides to the tray instead of ending the program.
