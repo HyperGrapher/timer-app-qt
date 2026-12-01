@@ -180,196 +180,138 @@ PageBase {
     }
 
     // ---- Editor view ----
-    SlidePane {
+    EditorPane {
         id: editorView
-
-        readonly property real neededHeight: editorColumn.implicitHeight
 
         shown: page.editing
         side: 1
         width: parent.width
         height: parent.height
+        title: page.draft.id === 0 ? qsTr("New alarm") : qsTr("Edit alarm")
+        primaryText: page.draft.id === 0 ? qsTr("Add alarm") : qsTr("Save")
+        primaryEnabled: page.error.length === 0
+        error: page.error
+        optionalHeight: commandSection.optionalHeight
+        onBackClicked: { page.sound.stopPreview(); page.editing = false; }
+        onCancelClicked: page.discardDraft()
+        onPrimaryClicked: page.save()
 
         Column {
-            id: editorColumn
-
             width: parent.width
-            spacing: 10
+            spacing: 6
 
+            FormLabel { text: qsTr("Name") }
+            GlassField {
+                width: parent.width
+                text: page.draft.name
+                maximumLength: 80
+                placeholderText: qsTr("Alarm")
+                onTextEdited: page.setField("name", text)
+            }
+        }
+
+        Column {
+            width: parent.width
+            spacing: 6
+
+            FormLabel { text: qsTr("Time") }
             Row {
-                spacing: Theme.spacingM
-                height: 44
+                spacing: Theme.spacingS
 
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    glyph: Icons.arrowLeft
-                    text: qsTr("Back (keeps your changes)")
-                    onClicked: { page.sound.stopPreview(); page.editing = false; }
+                TimeField {
+                    from: 0; to: 23; unit: qsTr("hour")
+                    value: page.draft.hour
+                    onValueModified: page.setField("hour", value)
                 }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: page.draft.id === 0 ? qsTr("New alarm") : qsTr("Edit alarm")
-                    color: Theme.textPrimary
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontTitle
-                    font.weight: Font.Bold
+                TimeField {
+                    from: 0; to: 59; unit: qsTr("min")
+                    value: page.draft.minute
+                    onValueModified: page.setField("minute", value)
                 }
-            }
-
-            Column {
-                width: parent.width
-                spacing: 6
-
-                FormLabel { text: qsTr("Name") }
-                GlassField {
-                    width: parent.width
-                    text: page.draft.name
-                    maximumLength: 80
-                    placeholderText: qsTr("Alarm")
-                    onTextEdited: page.setField("name", text)
+                TimeField {
+                    from: 0; to: 59; unit: qsTr("sec")
+                    value: page.draft.second
+                    onValueModified: page.setField("second", value)
                 }
             }
+        }
 
-            Column {
-                width: parent.width
-                spacing: 6
+        Column {
+            width: parent.width
+            spacing: 6
 
-                FormLabel { text: qsTr("Time") }
-                Row {
-                    spacing: Theme.spacingS
-
-                    TimeField {
-                        from: 0; to: 23; unit: qsTr("hour")
-                        value: page.draft.hour
-                        onValueModified: page.setField("hour", value)
-                    }
-                    TimeField {
-                        from: 0; to: 59; unit: qsTr("min")
-                        value: page.draft.minute
-                        onValueModified: page.setField("minute", value)
-                    }
-                    TimeField {
-                        from: 0; to: 59; unit: qsTr("sec")
-                        value: page.draft.second
-                        onValueModified: page.setField("second", value)
-                    }
-                }
+            FormLabel { text: qsTr("Repeat") }
+            SegmentedControl {
+                options: [qsTr("Next"), qsTr("Date"), qsTr("Weekdays")]
+                currentIndex: page.draft.mode
+                onActivated: index => page.setField("mode", index)
             }
 
-            Column {
-                width: parent.width
-                spacing: 6
-
-                FormLabel { text: qsTr("Repeat") }
-                SegmentedControl {
-                    options: [qsTr("Next"), qsTr("Date"), qsTr("Weekdays")]
-                    currentIndex: page.draft.mode
-                    onActivated: index => page.setField("mode", index)
-                }
-
-                // Both variants share one fixed-height slot, so the editor never changes size.
-                Item {
-                    width: parent.width
-                    height: 62
-
-                    Row {
-                        id: dateRow
-
-                        spacing: Theme.spacingS
-                        visible: page.draft.mode === 1
-
-                        TimeField {
-                            from: 2000; to: 2100; unit: qsTr("year"); implicitWidth: 120
-                            value: page.draft.year
-                            textFromValue: v => String(v)
-                            onValueModified: page.setField("year", value)
-                        }
-                        TimeField {
-                            from: 1; to: 12; unit: qsTr("month"); implicitWidth: 104
-                            value: page.draft.month
-                            onValueModified: page.setField("month", value)
-                        }
-                        TimeField {
-                            from: 1; to: 31; unit: qsTr("day"); implicitWidth: 104
-                            value: page.draft.day
-                            onValueModified: page.setField("day", value)
-                        }
-                    }
-
-                    WeekdayChips {
-                        width: parent.width
-                        visible: page.draft.mode === 2
-                        mask: page.draft.weekdayMask
-                        onToggled: newMask => page.setField("weekdayMask", newMask)
-                    }
-
-                    Text {
-                        width: parent.width
-                        visible: page.draft.mode === 0
-                        text: qsTr("Rings at the next time this clock time comes around, then turns itself off.")
-                        color: Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontCaption + 1
-                        wrapMode: Text.WordWrap
-                    }
-                }
-            }
-
-            SoundRow {
-                width: parent.width
-                path: page.draft.soundPath
-                defaultPath: page.settings.defaultSound
-                settings: page.settings
-                sound: page.sound
-                onChosen: path => page.setField("soundPath", path)
-            }
-
-            CommandSection {
-                width: parent.width
-                draft: page.draft
-                settings: page.settings
-                sound: page.sound
-                onChanged: (key, value) => page.setField(key, value)
-            }
-
+            // Both variants share one fixed-height slot, so the editor never changes size.
             Item {
                 width: parent.width
-                height: 46
+                height: 62
+
+                Row {
+                    id: dateRow
+
+                    spacing: Theme.spacingS
+                    visible: page.draft.mode === 1
+
+                    TimeField {
+                        from: 2000; to: 2100; unit: qsTr("year"); implicitWidth: 120
+                        value: page.draft.year
+                        textFromValue: v => String(v)
+                        onValueModified: page.setField("year", value)
+                    }
+                    TimeField {
+                        from: 1; to: 12; unit: qsTr("month"); implicitWidth: 104
+                        value: page.draft.month
+                        onValueModified: page.setField("month", value)
+                    }
+                    TimeField {
+                        from: 1; to: 31; unit: qsTr("day"); implicitWidth: 104
+                        value: page.draft.day
+                        onValueModified: page.setField("day", value)
+                    }
+                }
+
+                WeekdayChips {
+                    width: parent.width
+                    visible: page.draft.mode === 2
+                    mask: page.draft.weekdayMask
+                    onToggled: newMask => page.setField("weekdayMask", newMask)
+                }
 
                 Text {
-                    anchors.left: parent.left
-                    anchors.right: buttonRow.left
-                    anchors.rightMargin: Theme.spacingS
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: page.error
-                    color: Theme.danger
+                    width: parent.width
+                    visible: page.draft.mode === 0
+                    text: qsTr("Rings at the next time this clock time comes around, then turns itself off.")
+                    color: Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontCaption + 1
                     wrapMode: Text.WordWrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
-                }
-
-                Row {
-                    id: buttonRow
-
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.spacingS
-                    layoutDirection: Qt.RightToLeft
-
-                PrimaryButton {
-                    implicitWidth: 140
-                    text: page.draft.id === 0 ? qsTr("Add alarm") : qsTr("Save")
-                    enabled: page.error.length === 0
-                    onClicked: page.save()
-                }
-                SecondaryButton {
-                    text: qsTr("Cancel")
-                    onClicked: page.discardDraft()
-                }
                 }
             }
+        }
+
+        SoundRow {
+            width: parent.width
+            path: page.draft.soundPath
+            defaultPath: page.settings.defaultSound
+            settings: page.settings
+            sound: page.sound
+            onChosen: path => page.setField("soundPath", path)
+        }
+
+        CommandSection {
+            id: commandSection
+
+            width: parent.width
+            draft: page.draft
+            settings: page.settings
+            sound: page.sound
+            onChanged: (key, value) => page.setField(key, value)
         }
     }
 }

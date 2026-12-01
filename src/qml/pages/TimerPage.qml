@@ -180,137 +180,79 @@ PageBase {
     }
 
     // ---- Editor view ----
-    SlidePane {
+    EditorPane {
         id: editorView
-
-        readonly property real neededHeight: editorColumn.implicitHeight
 
         shown: page.editing
         side: 1
         width: parent.width
         height: parent.height
+        title: page.draft.id === 0 ? qsTr("New timer") : qsTr("Edit timer")
+        primaryText: page.draft.id === 0 ? qsTr("Start timer") : qsTr("Save")
+        primaryEnabled: page.error.length === 0
+        error: page.error
+        optionalHeight: commandSection.optionalHeight
+        onBackClicked: { page.sound.stopPreview(); page.editing = false; }
+        onCancelClicked: page.discardDraft()
+        onPrimaryClicked: page.save()
 
         Column {
-            id: editorColumn
+            width: parent.width
+            spacing: 6
+
+            FormLabel { text: qsTr("Name") }
+            GlassField {
+                width: parent.width
+                text: page.draft.name
+                maximumLength: 80
+                placeholderText: qsTr("Timer")
+                onTextEdited: page.setField("name", text)
+            }
+        }
+
+        Column {
+            width: parent.width
+            spacing: 6
+
+            FormLabel { text: qsTr("Duration") }
+            Row {
+                spacing: Theme.spacingS
+
+                TimeField {
+                    from: 0; to: 99; unit: qsTr("hours")
+                    value: page.draft.hours
+                    onValueModified: page.setField("hours", value)
+                }
+                TimeField {
+                    from: 0; to: 59; unit: qsTr("min")
+                    value: page.draft.minutes
+                    onValueModified: page.setField("minutes", value)
+                }
+                TimeField {
+                    from: 0; to: 59; unit: qsTr("sec")
+                    value: page.draft.seconds
+                    onValueModified: page.setField("seconds", value)
+                }
+            }
+        }
+
+        SoundRow {
+            width: parent.width
+            path: page.draft.soundPath
+            defaultPath: page.settings.defaultSound
+            settings: page.settings
+            sound: page.sound
+            onChosen: path => page.setField("soundPath", path)
+        }
+
+        CommandSection {
+            id: commandSection
 
             width: parent.width
-            spacing: 10
-
-            Row {
-                spacing: Theme.spacingM
-                height: 44
-
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    glyph: Icons.arrowLeft
-                    text: qsTr("Back (keeps your changes)")
-                    onClicked: { page.sound.stopPreview(); page.editing = false; }
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: page.draft.id === 0 ? qsTr("New timer") : qsTr("Edit timer")
-                    color: Theme.textPrimary
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontTitle
-                    font.weight: Font.Bold
-                }
-            }
-
-            Column {
-                width: parent.width
-                spacing: 6
-
-                FormLabel { text: qsTr("Name") }
-                GlassField {
-                    width: parent.width
-                    text: page.draft.name
-                    maximumLength: 80
-                    placeholderText: qsTr("Timer")
-                    onTextEdited: page.setField("name", text)
-                }
-            }
-
-            Column {
-                width: parent.width
-                spacing: 6
-
-                FormLabel { text: qsTr("Duration") }
-                Row {
-                    spacing: Theme.spacingS
-
-                    TimeField {
-                        from: 0; to: 99; unit: qsTr("hours")
-                        value: page.draft.hours
-                        onValueModified: page.setField("hours", value)
-                    }
-                    TimeField {
-                        from: 0; to: 59; unit: qsTr("min")
-                        value: page.draft.minutes
-                        onValueModified: page.setField("minutes", value)
-                    }
-                    TimeField {
-                        from: 0; to: 59; unit: qsTr("sec")
-                        value: page.draft.seconds
-                        onValueModified: page.setField("seconds", value)
-                    }
-                }
-            }
-
-            SoundRow {
-                width: parent.width
-                path: page.draft.soundPath
-                defaultPath: page.settings.defaultSound
-                settings: page.settings
-                sound: page.sound
-                onChosen: path => page.setField("soundPath", path)
-            }
-
-            CommandSection {
-                width: parent.width
-                draft: page.draft
-                settings: page.settings
-                sound: page.sound
-                onChanged: (key, value) => page.setField(key, value)
-            }
-
-            Item {
-                width: parent.width
-                height: 46
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.right: buttonRow.left
-                    anchors.rightMargin: Theme.spacingS
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: page.error
-                    color: Theme.danger
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontCaption + 1
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
-                }
-
-                Row {
-                    id: buttonRow
-
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.spacingS
-                    layoutDirection: Qt.RightToLeft
-
-                PrimaryButton {
-                    implicitWidth: 140
-                    text: page.draft.id === 0 ? qsTr("Start timer") : qsTr("Save")
-                    enabled: page.error.length === 0
-                    onClicked: page.save()
-                }
-                SecondaryButton {
-                    text: qsTr("Cancel")
-                    onClicked: page.discardDraft()
-                }
-                }
-            }
+            draft: page.draft
+            settings: page.settings
+            sound: page.sound
+            onChanged: (key, value) => page.setField(key, value)
         }
     }
 }

@@ -100,6 +100,7 @@ set(TIMERTOOL_QML_FILES
     src/qml/pages/AlarmPage.qml
     src/qml/pages/SettingsPage.qml
     src/qml/pages/SlidePane.qml
+    src/qml/pages/EditorPane.qml
     src/qml/pages/StopwatchPage.qml
     src/qml/pages/TimerPage.qml
     src/qml/controls/AlarmCard.qml

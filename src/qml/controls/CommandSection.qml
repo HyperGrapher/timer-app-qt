@@ -1,8 +1,8 @@
 import QtQuick
 import TimerTool
 
-// The optional program that runs when the item completes. The fields stay visible (and
-// dimmed) when it is off, so the editor keeps the same height.
+// The optional program that runs when the item completes. The fields are only shown while
+// it is on; the editor scrolls when they do not fit.
 Column {
     id: section
 
@@ -13,6 +13,8 @@ Column {
     signal changed(string key, var value)
 
     readonly property bool on: draft.commandEnabled === true
+    // Height the fields add when expanded (constant, so the window size does not depend on it).
+    readonly property real optionalHeight: fields.implicitHeight + spacing
 
     spacing: Theme.spacingS
 
@@ -37,11 +39,20 @@ Column {
         }
     }
 
+    Item {
+        width: parent.width
+        height: section.on ? fields.implicitHeight : 0
+        visible: height > 0.5
+        clip: true
+
+        Behavior on height { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+
     Column {
+        id: fields
+
         width: parent.width
         spacing: Theme.spacingS
-        enabled: section.on
-        opacity: section.on ? 1.0 : 0.45
+        opacity: section.on ? 1.0 : 0.0
 
         Behavior on opacity { NumberAnimation { duration: Motion.normal } }
 
@@ -89,5 +100,6 @@ Column {
                 onToggled: section.changed("commandShowWindow", checked)
             }
         }
+    }
     }
 }

@@ -81,3 +81,8 @@ Report anything off.
   `qml6-module-qtqml-workerscript qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtquick`.
 - Visual headless check: `xvfb-run -a -s "-screen 0 1000x900x24" ./build/TimerTool --tour <dir> --settings <ini>`.
   `QT_QPA_PLATFORM=offscreen` renders shaders blank.
+
+## UI pass: editors (after first Windows test)
+- Timer/Alarm editors use `pages/EditorPane.qml`: fixed header and footer (Cancel + Start/Add/Save) above the tab bar, scrollable form in between. The window height ignores the optional "Run a program" fields (`optionalHeight`), so enabling it scrolls instead of resizing.
+- `CommandSection` shows its fields only while "Run a program when done" is on (animated).
+- `--tour` captures `03b`/`06b` editor screenshots with the program fields open.
