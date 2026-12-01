@@ -15,9 +15,6 @@ Item {
     property bool horizontal: false
     readonly property int currentIndex: internal.currentIndex
     readonly property int direction: internal.direction
-    // Size the current page asks for, so the window can fit its content.
-    implicitWidth: internal.currentPage ? internal.currentPage.implicitWidth : 0
-    implicitHeight: internal.currentPage ? internal.currentPage.implicitHeight : 0
 
     function show(index) {
         if (index === internal.currentIndex || index < 0 || index >= pages.length)
@@ -45,7 +42,6 @@ Item {
 
         property int currentIndex: -1
         property int direction: 1
-        property Item currentPage: null
     }
 
     Repeater {
@@ -74,8 +70,6 @@ Item {
             }
 
             onIsCurrentChanged: {
-                if (isCurrent && loader.item)
-                    internal.currentPage = loader.item;
                 if (isCurrent)
                     enter();
                 else
@@ -107,11 +101,7 @@ Item {
                 anchors.fill: parent
                 active: slot.visited
                 sourceComponent: host.pages[slot.index]
-                onLoaded: {
-                    item.isCurrent = Qt.binding(() => slot.isCurrent);
-                    if (slot.isCurrent)
-                        internal.currentPage = item;
-                }
+                onLoaded: item.isCurrent = Qt.binding(() => slot.isCurrent)
             }
 
             SequentialAnimation {

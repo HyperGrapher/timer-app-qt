@@ -40,7 +40,7 @@ public:
 
     Q_INVOKABLE void showWindow();
     Q_INVOKABLE void hideWindow();
-    // Re-centers the visible window, e.g. after its size changed with the content.
+    // Re-centers the window on its screen.
     Q_INVOKABLE void centerWindow();
     Q_INVOKABLE void requestExit();
 

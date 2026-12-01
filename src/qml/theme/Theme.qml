@@ -34,7 +34,7 @@ QtObject {
     // Window shell
     readonly property int windowShadowMargin: 18
     readonly property int windowWidth: 400
-    readonly property int windowMinHeight: 480
+    readonly property int windowHeight: 660
     readonly property int windowScreenMargin: 40
     readonly property int titleBarHeight: 44
     readonly property int navHeight: 64

@@ -7,8 +7,6 @@ PageBase {
 
     required property TrayController tray
 
-    implicitHeight: header.implicitHeight + Theme.spacingXl + exitButton.implicitHeight
-
     PageHeader {
         id: header
 

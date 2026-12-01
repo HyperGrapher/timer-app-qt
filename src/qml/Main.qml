@@ -37,18 +37,11 @@ Window {
         appSettings.lastSection = index;
     }
 
-    // The window fits its content: as tall as the current page needs (up to the screen) and
-    // wider than the default when a page asks for it.
-    readonly property real nonPageHeight: Theme.titleBarHeight + 8 + Theme.spacingM
-                                          + Theme.navHeight + Theme.navInset
-    readonly property real maxContentWidth: Screen.desktopAvailableWidth - 2 * Theme.windowScreenMargin
-                                            - 2 * frameMargin
-    readonly property real maxContentHeight: Screen.desktopAvailableHeight - 2 * Theme.windowScreenMargin
-                                             - 2 * frameMargin
-    readonly property real contentWidth: Math.min(maxContentWidth, Math.max(
-        Theme.windowWidth, pageHost.implicitWidth + 2 * Theme.pageMargin))
-    readonly property real contentHeight: Math.min(maxContentHeight, Math.max(
-        Theme.windowMinHeight, pageHost.implicitHeight + nonPageHeight))
+    // Fixed size, independent of the tab. Only shrinks on screens too small for it.
+    readonly property real contentWidth: Math.min(Theme.windowWidth,
+        Screen.desktopAvailableWidth - 2 * Theme.windowScreenMargin - 2 * frameMargin)
+    readonly property real contentHeight: Math.min(Theme.windowHeight,
+        Screen.desktopAvailableHeight - 2 * Theme.windowScreenMargin - 2 * frameMargin)
 
     width: contentWidth + 2 * frameMargin
     height: contentHeight + 2 * frameMargin
@@ -62,10 +55,6 @@ Window {
     // Tool: no taskbar button and not in Alt-Tab.
     flags: Qt.Tool | Qt.FramelessWindowHint
     color: chrome.translucent ? "transparent" : Palettes.moods[Theme.section].base
-
-    // Keep the window centered while it grows or shrinks with its content.
-    onWidthChanged: if (visible) Qt.callLater(tray.centerWindow)
-    onHeightChanged: if (visible) Qt.callLater(tray.centerWindow)
 
     onClosing: close => {
         close.accepted = false;
