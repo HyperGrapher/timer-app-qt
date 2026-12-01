@@ -53,9 +53,9 @@ Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
 
 - Everything Windows-specific at runtime (tray, hide/show, completion window focus behavior, sound, commands, autostart,
   time-change/resume events, DWM corners). CI proves it compiles and unit tests pass.
-- Completion window uses `Qt.WindowDoesNotAcceptFocus` (no focus steal, mouse works, but no keyboard: no Esc dismiss).
+- Completion window uses `Qt.WindowDoesNotAcceptFocus` (no focus steal, mouse works, but no keyboard: no Esc dismiss; Alt+F4/close dismisses).
 - Undo toast after deleting an inactive item (spec-only) is not implemented (deferred, PRD Q4).
-- Sound/missing-file warnings are shown on cards and in the notification; there is no warning when the *default* sound is missing.
+- Missing default sound now shows a warning band in Settings.
 - `TrayController` has no unit test (needs a display).
 
 ## Next steps

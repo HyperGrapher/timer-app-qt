@@ -79,6 +79,12 @@ PageBase {
                     onChosen: path => page.settings.defaultSound = path
                 }
 
+                WarningBand {
+                    width: parent.width
+                    visible: page.settings.defaultSound.length > 0 && !page.sound.fileExists(page.settings.defaultSound)
+                    text: qsTr("The default sound file is missing. Timers and alarms using it will fall back or stay silent.")
+                }
+
                 Text {
                     width: parent.width
                     text: qsTr("New timers and alarms start with this sound. Existing ones keep theirs.")

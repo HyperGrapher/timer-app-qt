@@ -20,6 +20,12 @@ Window {
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
     color: base
 
+    // Alt+F4 or the system menu dismisses the current completion instead of closing the window.
+    onClosing: close => {
+        close.accepted = false;
+        completion.dismiss();
+    }
+
     onVisibleChanged: {
         if (visible) {
             x = Screen.virtualX + Math.round((Screen.width - width) / 2);
