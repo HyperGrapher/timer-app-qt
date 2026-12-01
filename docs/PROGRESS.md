@@ -22,7 +22,7 @@ Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
 | M0 rename/strip/restructure | **Done** (Lumina -> TimerTool, demo content removed, `src/app`, `src/platform`) |
 | M4 portrait shell + tray + single instance + bottom nav | **Done, needs Windows manual test** (see below) |
 | CI: Windows build published | **Done** (artifact + rolling `dev-latest` pre-release; tag `v*.*.*` -> release) |
-| M1 domain + recurrence (Qt Core, tests) | Not started |
+| M1 domain + recurrence (Qt Core, tests) | **Done** (`src/core/Domain.h`, `Recurrence.*`, `tests/tst_recurrence.cpp`, static lib `timertool_core`). DST tests run on Linux only (TZ switching) |
 | M2 Store (QtSql, schema v1) | Not started |
 | M3 Scheduler + recovery | Not started |
 | M5 Timer tab | Not started |
@@ -51,9 +51,8 @@ Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
 
 ## Next steps (in order)
 
-1. **M1** `src/core/Domain.*`, `Recurrence.*` (QDateTime; port semantics of FLTK `src/domain.cpp`;
-   DST gap/repeat tests using `TZ`). Make `timertool_core` a static lib (Qt Core + Sql) linked by the app
-   and tests. Port FLTK `tests/domain_tests.cpp` cases.
+1. ~~M1~~ done. Qt-gotcha: DST gap resolves to the first valid time after the gap (Qt moves 02:30 to 03:30).
+   `timertool_core` will need `Qt6::Sql` once `Store` lands.
 2. **M2** `Store` (schema from FLTK `src/repository.cpp:162-181`, `user_version=1`, recreate on mismatch, WAL,
    transactions). Data dir `QStandardPaths::AppLocalDataLocation`.
 3. **M3** `Scheduler` + `Clock` + `recover(startup|resume|clockChange)`; tests with fake clock.

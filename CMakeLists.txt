@@ -17,6 +17,14 @@ if(WIN32)
     enable_language(RC)
 endif()
 
+# Logic with no GUI dependency; linked by the app and by the unit tests.
+add_library(timertool_core STATIC
+    src/core/Domain.h
+    src/core/Recurrence.h src/core/Recurrence.cpp
+)
+target_include_directories(timertool_core PUBLIC src)
+target_link_libraries(timertool_core PUBLIC Qt6::Core)
+
 qt_add_executable(TimerTool WIN32
     src/main.cpp
 )
@@ -119,6 +127,7 @@ target_compile_definitions(TimerTool PRIVATE PROJECT_VERSION_STRING="${PROJECT_V
 
 target_link_libraries(TimerTool
     PRIVATE
+        timertool_core
         Qt6::Gui
         Qt6::Widgets
         Qt6::Network
