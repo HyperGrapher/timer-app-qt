@@ -4,7 +4,6 @@
 - Keep C++ sources in `src/`, QML in `src/qml/`, assets in `resources/`, and tests in `tests/`. Keep CMake configuration and `vcpkg.json` at the project root.
 
 - Do not preserve backward compatibility unless it is an explicit requirement. Remove obsolete APIs, code paths, compatibility shims, and deprecated abstractions instead of extending them.
-- Choose the simplest C++ implementation that fully meets the current requirements. Avoid speculative abstractions, excessive templates, unnecessary indirection, and premature generalization.
 - Keep modules focused and concerns clearly separated. Prefer small classes and functions with explicit responsibilities over large inheritance hierarchies.
 - Make architectural decisions for the long term. Do not accept temporary designs that are intended to be replaced later unless the temporary nature is explicitly documented and required.
 - Always use single 'build' folder, if needed just clean it and re-build.
