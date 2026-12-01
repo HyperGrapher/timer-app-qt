@@ -140,5 +140,5 @@ void StoreTest::incompatibleSchemaIsRecreated()
     QCOMPARE(store.loadTimers().size(), 1);
 }
 
-QTEST_APPLESS_MAIN(StoreTest)
+QTEST_GUILESS_MAIN(StoreTest)
 #include "tst_store.moc"
