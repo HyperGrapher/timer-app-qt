@@ -9,7 +9,7 @@ option(TIMERTOOL_BUILD_TESTS "Build the unit tests" ON)
 
 # Qt 6.8 is the supported target (CI and releases). 6.4 is the oldest version the code
 # still builds with, which keeps it testable on stock Ubuntu 24.04 packages.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Gui Widgets Qml Quick QuickControls2 ShaderTools Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Gui Widgets Qml Quick QuickControls2 ShaderTools Network Sql)
 
 qt_standard_project_setup()
 
@@ -21,9 +21,11 @@ endif()
 add_library(timertool_core STATIC
     src/core/Domain.h
     src/core/Recurrence.h src/core/Recurrence.cpp
+    src/core/Scheduler.h src/core/Scheduler.cpp
+    src/core/Store.h src/core/Store.cpp
 )
 target_include_directories(timertool_core PUBLIC src)
-target_link_libraries(timertool_core PUBLIC Qt6::Core)
+target_link_libraries(timertool_core PUBLIC Qt6::Core Qt6::Sql)
 
 qt_add_executable(TimerTool WIN32
     src/main.cpp

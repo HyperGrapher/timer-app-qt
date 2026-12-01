@@ -15,3 +15,11 @@ timertool_add_test(tst_singleinstance ${PROJECT_SOURCE_DIR}/src/app/SingleInstan
 qt_add_executable(tst_recurrence tst_recurrence.cpp)
 target_link_libraries(tst_recurrence PRIVATE timertool_core Qt6::Test)
 add_test(NAME tst_recurrence COMMAND tst_recurrence)
+
+qt_add_executable(tst_store tst_store.cpp)
+target_link_libraries(tst_store PRIVATE timertool_core Qt6::Test)
+add_test(NAME tst_store COMMAND tst_store)
+
+qt_add_executable(tst_scheduler tst_scheduler.cpp)
+target_link_libraries(tst_scheduler PRIVATE timertool_core Qt6::Test)
+add_test(NAME tst_scheduler COMMAND tst_scheduler)

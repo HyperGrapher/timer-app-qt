@@ -23,8 +23,8 @@ Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
 | M4 portrait shell + tray + single instance + bottom nav | **Done, needs Windows manual test** (see below) |
 | CI: Windows build published | **Done and verified** (run on 01f91c3 green, `dev-latest` pre-release has the zip) (artifact + rolling `dev-latest` pre-release; tag `v*.*.*` -> release) |
 | M1 domain + recurrence (Qt Core, tests) | **Done** (`src/core/Domain.h`, `Recurrence.*`, `tests/tst_recurrence.cpp`, static lib `timertool_core`). DST tests run on Linux only (TZ switching) |
-| M2 Store (QtSql, schema v1) | Not started |
-| M3 Scheduler + recovery | Not started |
+| M2 Store (QtSql, schema v1) | **Done** (`src/core/Store.*`, `tests/tst_store.cpp`) |
+| M3 Scheduler + recovery | **Done** (`src/core/Scheduler.*`, 18 tests with a fake clock). Timers run on the monotonic clock; wall deadline only for restart/resume |
 | M5 Timer tab | Not started |
 | M6 Alarm tab | Not started |
 | M7 Audio + completion window | Not started |
