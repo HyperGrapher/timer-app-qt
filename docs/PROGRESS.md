@@ -21,7 +21,7 @@ Windows-only release (Q10). **Tabs are at the bottom** (user requirement).
 |---|---|
 | M0 rename/strip/restructure | **Done** (Lumina -> TimerTool, demo content removed, `src/app`, `src/platform`) |
 | M4 portrait shell + tray + single instance + bottom nav | **Done, needs Windows manual test** (see below) |
-| CI: Windows build published | **Done** (artifact + rolling `dev-latest` pre-release; tag `v*.*.*` -> release) |
+| CI: Windows build published | **Done and verified** (run on 01f91c3 green, `dev-latest` pre-release has the zip) (artifact + rolling `dev-latest` pre-release; tag `v*.*.*` -> release) |
 | M1 domain + recurrence (Qt Core, tests) | **Done** (`src/core/Domain.h`, `Recurrence.*`, `tests/tst_recurrence.cpp`, static lib `timertool_core`). DST tests run on Linux only (TZ switching) |
 | M2 Store (QtSql, schema v1) | Not started |
 | M3 Scheduler + recovery | Not started |
