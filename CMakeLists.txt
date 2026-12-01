@@ -17,12 +17,20 @@ if(WIN32)
     enable_language(RC)
 endif()
 
+# Audio playback (miniaudio is a vendored single header, public domain / MIT-0).
+find_package(Threads REQUIRED)
+add_library(timertool_audio STATIC src/audio/AudioPlayer.h src/audio/AudioPlayer.cpp)
+target_include_directories(timertool_audio PUBLIC src)
+target_include_directories(timertool_audio SYSTEM PRIVATE third_party/miniaudio)
+target_link_libraries(timertool_audio PUBLIC Qt6::Core PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+
 # Logic with no GUI dependency; linked by the app and by the unit tests.
 add_library(timertool_core STATIC
     src/core/Domain.h
     src/core/Recurrence.h src/core/Recurrence.cpp
     src/core/Scheduler.h src/core/Scheduler.cpp
     src/core/Store.h src/core/Store.cpp
+    src/core/Validation.h src/core/Validation.cpp
 )
 target_include_directories(timertool_core PUBLIC src)
 target_link_libraries(timertool_core PUBLIC Qt6::Core Qt6::Sql)
@@ -32,19 +40,41 @@ qt_add_executable(TimerTool WIN32
 )
 
 set(TIMERTOOL_CPP_SOURCES
+    src/app/AlarmModel.h src/app/AlarmModel.cpp
     src/app/AmbientClock.h src/app/AmbientClock.cpp
     src/app/AppSettings.h src/app/AppSettings.cpp
+    src/app/CommandDraft.h
+    src/app/CompletionController.h src/app/CompletionController.cpp
     src/app/FrameStats.h src/app/FrameStats.cpp
+    src/app/SettingsController.h src/app/SettingsController.cpp
     src/app/SingleInstance.h src/app/SingleInstance.cpp
+    src/app/SoundService.h src/app/SoundService.cpp
+    src/app/StopwatchController.h src/app/StopwatchController.cpp
+    src/app/TimerModel.h src/app/TimerModel.cpp
     src/app/TrayController.h src/app/TrayController.cpp
     src/app/WindowChrome.h src/app/WindowChrome.cpp
     src/platform/PlatformWindow.h
 )
 
+list(APPEND TIMERTOOL_CPP_SOURCES
+    src/platform/AutoStart.h
+    src/platform/CommandLauncher.h
+    src/platform/SystemEvents.h
+)
 if(WIN32)
-    list(APPEND TIMERTOOL_CPP_SOURCES src/platform/PlatformWindowWin.cpp)
+    list(APPEND TIMERTOOL_CPP_SOURCES
+        src/platform/AutoStartWin.cpp
+        src/platform/CommandLauncherWin.cpp
+        src/platform/PlatformWindowWin.cpp
+        src/platform/SystemEventsWin.cpp
+    )
 else()
-    list(APPEND TIMERTOOL_CPP_SOURCES src/platform/PlatformWindowGeneric.cpp)
+    list(APPEND TIMERTOOL_CPP_SOURCES
+        src/platform/AutoStartGeneric.cpp
+        src/platform/CommandLauncherGeneric.cpp
+        src/platform/PlatformWindowGeneric.cpp
+        src/platform/SystemEventsGeneric.cpp
+    )
 endif()
 
 set(TIMERTOOL_SINGLETONS
@@ -64,22 +94,38 @@ set(TIMERTOOL_QML_FILES
     src/qml/pages/PageBase.qml
     src/qml/pages/PageHeader.qml
     src/qml/pages/PageHost.qml
-    src/qml/pages/PlaceholderPage.qml
+    src/qml/pages/AlarmPage.qml
     src/qml/pages/SettingsPage.qml
+    src/qml/pages/SlidePane.qml
+    src/qml/pages/StopwatchPage.qml
+    src/qml/pages/TimerPage.qml
+    src/qml/controls/AlarmCard.qml
+    src/qml/controls/CommandSection.qml
+    src/qml/controls/ConfirmSheet.qml
+    src/qml/controls/FormLabel.qml
     src/qml/controls/GlassCard.qml
+    src/qml/controls/GlassField.qml
     src/qml/controls/GlassPanel.qml
     src/qml/controls/Icon.qml
+    src/qml/controls/IconButton.qml
     src/qml/controls/PerformanceOverlay.qml
+    src/qml/controls/PathField.qml
     src/qml/controls/PrimaryButton.qml
     src/qml/controls/ProgressRing.qml
     src/qml/controls/SecondaryButton.qml
     src/qml/controls/SegmentedControl.qml
     src/qml/controls/SettingRow.qml
+    src/qml/controls/SoundRow.qml
     src/qml/controls/StatusCard.qml
     src/qml/controls/StyledSlider.qml
+    src/qml/controls/TimeField.qml
+    src/qml/controls/TimerCard.qml
     src/qml/controls/ToggleSwitch.qml
+    src/qml/controls/WarningBand.qml
+    src/qml/controls/WeekdayChips.qml
     src/qml/effects/AuroraBackground.qml
     src/qml/effects/SoftShadow.qml
+    src/qml/CompletionWindow.qml
     src/qml/DemoTour.qml
 )
 
@@ -130,6 +176,7 @@ target_compile_definitions(TimerTool PRIVATE PROJECT_VERSION_STRING="${PROJECT_V
 target_link_libraries(TimerTool
     PRIVATE
         timertool_core
+        timertool_audio
         Qt6::Gui
         Qt6::Widgets
         Qt6::Network

@@ -61,6 +61,7 @@ QtObject {
     readonly property string speaker: "\ue44a"
     readonly property string folderOpen: "\ue256"
     readonly property string power: "\ue3da"
+    readonly property string bellRinging: "\ue5e8"
     readonly property string flask: "\ue79e"
 
     function named(name) {

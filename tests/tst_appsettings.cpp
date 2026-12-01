@@ -15,6 +15,7 @@ private slots:
     void clampsOutOfRangeValues();
     void emitsOnlyOnRealChanges();
     void resetRestoresDefaults();
+    void soundSettingsPersistAndClamp();
 
 private:
     [[nodiscard]] QString storagePath() const { return m_directory->filePath("settings.ini"); }
@@ -89,6 +90,25 @@ void AppSettingsTest::resetRestoresDefaults()
     QCOMPARE(settings.reducedMotion(), false);
     QCOMPARE(settings.performanceOverlay(), false);
     QCOMPARE(settings.backgroundIntensity(), 1.0);
+}
+
+void AppSettingsTest::soundSettingsPersistAndClamp()
+{
+    {
+        AppSettings settings(storagePath());
+        QCOMPARE(settings.volume(), 80);
+        QVERIFY(!settings.isDefaultSoundConfigured());
+        settings.setVolume(150);
+        QCOMPARE(settings.volume(), 100);
+        settings.setVolume(0);
+        settings.setDefaultSound(QString()); // "no sound" is a choice too
+        settings.setLastSoundDirectory("C:/Sounds");
+    }
+    const AppSettings reloaded(storagePath());
+    QCOMPARE(reloaded.volume(), 0);
+    QVERIFY(reloaded.isDefaultSoundConfigured());
+    QVERIFY(reloaded.defaultSound().isEmpty());
+    QCOMPARE(reloaded.lastSoundDirectory(), QStringLiteral("C:/Sounds"));
 }
 
 QTEST_GUILESS_MAIN(AppSettingsTest)

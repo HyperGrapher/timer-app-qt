@@ -10,6 +10,10 @@ constexpr auto kAmbientSpeedKey = "motion/ambientSpeed";
 constexpr auto kGlassHighlightsKey = "appearance/glassHighlights";
 constexpr auto kBackgroundIntensityKey = "appearance/backgroundIntensity";
 constexpr auto kPerformanceOverlayKey = "diagnostics/performanceOverlay";
+constexpr auto kVolumeKey = "sound/volume";
+constexpr auto kDefaultSoundKey = "sound/default";
+constexpr auto kDefaultSoundConfiguredKey = "sound/defaultConfigured";
+constexpr auto kLastSoundDirKey = "sound/lastDirectory";
 constexpr auto kLastSectionKey = "navigation/lastSection";
 
 AppSettings::AmbientSpeed toAmbientSpeed(int value)
@@ -34,6 +38,10 @@ AppSettings::AppSettings(const QString &storagePath, QObject *parent)
     m_backgroundIntensity =
         std::clamp(m_storage.value(kBackgroundIntensityKey, m_backgroundIntensity).toDouble(),
                    kMinimumIntensity, 1.0);
+    m_volume = std::clamp(m_storage.value(kVolumeKey, m_volume).toInt(), 0, 100);
+    m_defaultSound = m_storage.value(kDefaultSoundKey).toString();
+    m_defaultSoundConfigured = m_storage.value(kDefaultSoundConfiguredKey, false).toBool();
+    m_lastSoundDirectory = m_storage.value(kLastSoundDirKey).toString();
     m_lastSection =
         std::clamp(m_storage.value(kLastSectionKey, m_lastSection).toInt(), 0, kSectionCount - 1);
 }
@@ -108,6 +116,38 @@ void AppSettings::setLastSection(int section)
     m_lastSection = clamped;
     m_storage.setValue(kLastSectionKey, clamped);
     emit lastSectionChanged();
+}
+
+void AppSettings::setVolume(int volume)
+{
+    const int clamped = std::clamp(volume, 0, 100);
+    if (m_volume == clamped) {
+        return;
+    }
+    m_volume = clamped;
+    m_storage.setValue(kVolumeKey, clamped);
+    emit volumeChanged();
+}
+
+void AppSettings::setDefaultSound(const QString &path)
+{
+    m_defaultSoundConfigured = true;
+    m_storage.setValue(kDefaultSoundConfiguredKey, true);
+    if (m_defaultSound == path) {
+        return;
+    }
+    m_defaultSound = path;
+    m_storage.setValue(kDefaultSoundKey, path);
+    emit defaultSoundChanged();
+}
+
+void AppSettings::setLastSoundDirectory(const QString &directory)
+{
+    if (m_lastSoundDirectory == directory) {
+        return;
+    }
+    m_lastSoundDirectory = directory;
+    m_storage.setValue(kLastSoundDirKey, directory);
 }
 
 void AppSettings::resetToDefaults()

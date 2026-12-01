@@ -9,6 +9,12 @@ Window {
     required property WindowChrome chrome
     required property AppSettings appSettings
     required property TrayController tray
+    required property TimerModel timerModel
+    required property AlarmModel alarmModel
+    required property StopwatchController stopwatch
+    required property CompletionController completion
+    required property SoundService sound
+    required property SettingsController settingsController
     required property bool reducedMotionForced
     required property string tourDirectory
 
@@ -19,11 +25,15 @@ Window {
     readonly property real cornerRadius: chrome.translucent ? Theme.radiusWindow : 0
 
     readonly property var sections: [
-        { title: qsTr("Timer"), glyph: Icons.clockCountdown, badge: 0 },
-        { title: qsTr("Alarm"), glyph: Icons.alarm, badge: 0 },
+        { title: qsTr("Timer"), glyph: Icons.clockCountdown, badge: timerModel.runningCount },
+        { title: qsTr("Alarm"), glyph: Icons.alarm, badge: alarmModel.enabledCount },
         { title: qsTr("Stopwatch"), glyph: Icons.timer, badge: 0 },
         { title: qsTr("Settings"), glyph: Icons.gearSix, badge: 0 }
     ]
+
+    // True while a timer or alarm editor is open: Esc must not hide the window then.
+    property bool timerEditing: false
+    property bool alarmEditing: false
 
     // Switches tab: moves the pill, spreads the new mood from the tapped icon, re-tints the
     // accent and transitions the page. Safe to call at any rate.
@@ -37,11 +47,16 @@ Window {
         appSettings.lastSection = index;
     }
 
-    // Fixed size, independent of the tab. Only shrinks on screens too small for it.
+    // The window is as tall as the most demanding tab needs (so no tab has to scroll), at
+    // least the standard height, at most what the screen allows. The size does not depend on
+    // the selected tab, so switching tabs never resizes it.
+    readonly property real nonPageHeight: Theme.titleBarHeight + 8 + Theme.spacingM + Theme.navHeight
+                                          + Theme.navInset
     readonly property real contentWidth: Math.min(Theme.windowWidth,
         Screen.desktopAvailableWidth - 2 * Theme.windowScreenMargin - 2 * frameMargin)
-    readonly property real contentHeight: Math.min(Theme.windowHeight,
-        Screen.desktopAvailableHeight - 2 * Theme.windowScreenMargin - 2 * frameMargin)
+    readonly property real contentHeight: Math.min(
+        Screen.desktopAvailableHeight - 2 * Theme.windowScreenMargin - 2 * frameMargin,
+        Math.max(Theme.windowHeight, pageHost.implicitHeight + nonPageHeight))
 
     width: contentWidth + 2 * frameMargin
     height: contentHeight + 2 * frameMargin
@@ -56,12 +71,34 @@ Window {
     flags: Qt.Tool | Qt.FramelessWindowHint
     color: chrome.translucent ? "transparent" : Palettes.moods[Theme.section].base
 
+    // Content-driven height changes (a list grows) keep the window centered.
+    onHeightChanged: if (visible) Qt.callLater(tray.centerWindow)
+
     onClosing: close => {
         close.accepted = false;
         tray.hideWindow();
     }
 
     onVisibleChanged: if (visible && !Motion.reducedMotion) introAnimation.restart()
+
+    // Countdowns, alarm times and the stopwatch only update while the window is visible.
+    Binding { target: root.timerModel; property: "ticking"; value: root.shown }
+    Binding { target: root.alarmModel; property: "ticking"; value: root.shown }
+    Binding { target: root.stopwatch; property: "ticking"; value: root.shown }
+
+    Connections {
+        target: root.tray
+
+        function onExitConfirmationRequested() {
+            sheet.ask({
+                title: qsTr("Exit TimerTool?"),
+                message: qsTr("Active timers and alarms cannot notify you while TimerTool is closed."),
+                confirmText: qsTr("Exit"),
+                danger: true,
+                accept: root.tray.confirmQuit
+            });
+        }
+    }
 
     Binding {
         target: Motion
@@ -139,26 +176,35 @@ Window {
 
             pages: [
                 Component {
-                    PlaceholderPage {
-                        title: qsTr("Timer")
-                        subtitle: qsTr("Countdown timers will appear here.")
+                    TimerPage {
+                        model: root.timerModel
+                        settings: root.appSettings
+                        sound: root.sound
+                        confirmSheet: sheet
+                        onEditingChanged: root.timerEditing = editing
                     }
                 },
                 Component {
-                    PlaceholderPage {
-                        title: qsTr("Alarm")
-                        subtitle: qsTr("Alarms will appear here.")
+                    AlarmPage {
+                        model: root.alarmModel
+                        settings: root.appSettings
+                        sound: root.sound
+                        confirmSheet: sheet
+                        onEditingChanged: root.alarmEditing = editing
                     }
                 },
                 Component {
-                    PlaceholderPage {
-                        title: qsTr("Stopwatch")
-                        subtitle: qsTr("A stopwatch with laps will appear here.")
+                    StopwatchPage {
+                        stopwatch: root.stopwatch
                     }
                 },
                 Component {
                     SettingsPage {
+                        settings: root.appSettings
+                        controller: root.settingsController
+                        sound: root.sound
                         tray: root.tray
+                        confirmSheet: sheet
                     }
                 }
             ]
@@ -190,6 +236,10 @@ Window {
             ambientActive: root.ambientActive
         }
 
+        ConfirmSheet {
+            id: sheet
+        }
+
         ParallelAnimation {
             id: introAnimation
 
@@ -216,7 +266,16 @@ Window {
     }
     Shortcut {
         sequences: ["Escape"]
-        onActivated: root.tray.hideWindow()
+        onActivated: {
+            if (sheet.open)
+                sheet.close();
+            else if (!root.timerEditing && !root.alarmEditing)
+                root.tray.hideWindow();
+        }
+    }
+
+    CompletionWindow {
+        completion: root.completion
     }
 
     Loader {

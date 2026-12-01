@@ -43,9 +43,15 @@ public:
     // Re-centers the window on its screen.
     Q_INVOKABLE void centerWindow();
     Q_INVOKABLE void requestExit();
+    // Called by the confirmation sheet.
+    Q_INVOKABLE void confirmQuit() { emit quitConfirmed(); }
 
 signals:
+    // The user asked to quit (tray menu or Settings). The application decides whether to ask.
     void exitRequested();
+    // Active timers or alarms exist: the window should ask before quitting.
+    void exitConfirmationRequested();
+    void quitConfirmed();
     void silenceRequested();
     void nextEventTextChanged();
     void silenceAvailableChanged();

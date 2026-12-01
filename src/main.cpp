@@ -9,18 +9,30 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QUrl>
 
+#include "app/AlarmModel.h"
 #include "app/AppSettings.h"
+#include "app/CompletionController.h"
+#include "app/SettingsController.h"
 #include "app/SingleInstance.h"
+#include "app/SoundService.h"
+#include "app/StopwatchController.h"
+#include "app/TimerModel.h"
 #include "app/TrayController.h"
 #include "app/WindowChrome.h"
+#include "core/Scheduler.h"
+#include "core/Store.h"
+#include "platform/CommandLauncher.h"
+#include "platform/SystemEvents.h"
 
 namespace {
 
 struct LaunchOptions
 {
     bool autostart = false;
+    QString dataDirectory;
     bool reducedMotion = false;
     bool translucencyAllowed = true;
     QString tourDirectory;
@@ -50,11 +62,15 @@ LaunchOptions parseLaunchOptions(const QApplication &app)
     const QCommandLineOption settings(QStringLiteral("settings"),
                                       QStringLiteral("Use <file> to store settings."),
                                       QStringLiteral("file"));
-    parser.addOptions({autostart, reducedMotion, noTranslucency, tour, settings});
+    const QCommandLineOption dataDir(QStringLiteral("data-dir"),
+                                     QStringLiteral("Store timers and alarms in <dir>."),
+                                     QStringLiteral("dir"));
+    parser.addOptions({dataDir, autostart, reducedMotion, noTranslucency, tour, settings});
     parser.process(app);
 
     LaunchOptions options;
     options.autostart = parser.isSet(autostart);
+    options.dataDirectory = parser.value(dataDir);
     options.reducedMotion = parser.isSet(reducedMotion);
     options.translucencyAllowed = !parser.isSet(noTranslucency);
     options.tourDirectory = parser.value(tour);
@@ -111,8 +127,77 @@ int main(int argc, char *argv[])
 
     WindowChrome chrome(options.translucencyAllowed);
     AppSettings settings(options.settingsPath);
+    // Everything the timers need lives outside the UI: the window can be hidden or even
+    // destroyed while alarms keep firing.
+    // A tour must not touch real data: it works in a throw-away folder.
+    QTemporaryDir tourData;
+    QString dataDirectory = options.dataDirectory;
+    if (dataDirectory.isEmpty()) {
+        dataDirectory = isTour ? tourData.path()
+                               : QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)
+                                     + QStringLiteral("/data");
+    }
+    timertool::Store store(dataDirectory);
+    timertool::Scheduler scheduler(store, timertool::Clock::system());
+    SoundService sound;
+    CommandLauncher launcher;
+    SystemEvents systemEvents;
+    TimerModel timerModel(scheduler);
+    AlarmModel alarmModel(scheduler);
+    StopwatchController stopwatch;
+    CompletionController completion(scheduler, sound);
+    SettingsController settingsController(scheduler);
+
+    if (!settings.isDefaultSoundConfigured()) {
+        settings.setDefaultSound(SoundService::systemDefaultSound());
+    }
+    sound.setVolume(settings.volume());
+    timerModel.setDefaultSound(settings.defaultSound());
+    alarmModel.setDefaultSound(settings.defaultSound());
+    QObject::connect(&settings, &AppSettings::volumeChanged, &sound, [&] { sound.setVolume(settings.volume()); });
+    QObject::connect(&settings, &AppSettings::defaultSoundChanged, &app, [&] {
+        timerModel.setDefaultSound(settings.defaultSound());
+        alarmModel.setDefaultSound(settings.defaultSound());
+    });
+
+    QObject::connect(&scheduler, &timertool::Scheduler::commandRequested, &launcher,
+                     [&](const timertool::Completion &completionItem) {
+                         const QString error = launcher.launch(completionItem.itemType, completionItem.itemId,
+                                                               completionItem.command);
+                         if (!error.isEmpty()) {
+                             scheduler.setCommandResult(completionItem.itemType, completionItem.itemId, error);
+                         }
+                     });
+    QObject::connect(&launcher, &CommandLauncher::finished, &scheduler,
+                     [&](timertool::ItemType type, qint64 id, const QString &error) {
+                         scheduler.setCommandResult(type, id, error);
+                     });
+    QObject::connect(&systemEvents, &SystemEvents::clockChanged, &scheduler,
+                     [&] { scheduler.recover(timertool::RecoveryReason::ClockChange); });
+    QObject::connect(&systemEvents, &SystemEvents::resumedFromSleep, &scheduler,
+                     [&] { scheduler.recover(timertool::RecoveryReason::Resume); });
+
     TrayController tray;
-    QObject::connect(&tray, &TrayController::exitRequested, &app, &QApplication::quit);
+    const auto updateTray = [&] {
+        tray.setNextEventText(scheduler.nextEventText());
+        tray.setSilenceAvailable(sound.isCompletionPlaying());
+    };
+    QObject::connect(&scheduler, &timertool::Scheduler::timersChanged, &tray, updateTray);
+    QObject::connect(&scheduler, &timertool::Scheduler::alarmsChanged, &tray, updateTray);
+    QObject::connect(&sound, &SoundService::completionPlayingChanged, &tray, updateTray);
+    QObject::connect(&tray, &TrayController::silenceRequested, &sound, &SoundService::silence);
+    // Quitting stops notifications, so with active items the user must confirm in the window.
+    QObject::connect(&tray, &TrayController::exitRequested, &app, [&] {
+        if (scheduler.hasActiveItems()) {
+            tray.showWindow();
+            emit tray.exitConfirmationRequested();
+        } else {
+            QApplication::quit();
+        }
+    });
+    QObject::connect(&tray, &TrayController::quitConfirmed, &app, &QApplication::quit);
+    scheduler.start();
+    updateTray();
     QObject::connect(&singleInstance, &SingleInstance::showRequested, &tray,
                      &TrayController::showWindow);
 
@@ -121,6 +206,12 @@ int main(int argc, char *argv[])
         {QStringLiteral("chrome"), QVariant::fromValue(&chrome)},
         {QStringLiteral("appSettings"), QVariant::fromValue(&settings)},
         {QStringLiteral("tray"), QVariant::fromValue(&tray)},
+        {QStringLiteral("timerModel"), QVariant::fromValue(&timerModel)},
+        {QStringLiteral("alarmModel"), QVariant::fromValue(&alarmModel)},
+        {QStringLiteral("stopwatch"), QVariant::fromValue(&stopwatch)},
+        {QStringLiteral("completion"), QVariant::fromValue(&completion)},
+        {QStringLiteral("sound"), QVariant::fromValue(&sound)},
+        {QStringLiteral("settingsController"), QVariant::fromValue(&settingsController)},
         {QStringLiteral("reducedMotionForced"), options.reducedMotion},
         {QStringLiteral("tourDirectory"), options.tourDirectory},
     });

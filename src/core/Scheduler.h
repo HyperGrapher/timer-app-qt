@@ -54,6 +54,7 @@ public:
     [[nodiscard]] const Timer *findTimer(qint64 id) const;
     [[nodiscard]] const Alarm *findAlarm(qint64 id) const;
 
+    [[nodiscard]] EpochMillis now() const { return m_clock.wall(); }
     [[nodiscard]] qint64 remainingSeconds(const Timer &timer) const;
     // Seconds until an enabled alarm fires, or -1.
     [[nodiscard]] qint64 secondsUntil(const Alarm &alarm) const;

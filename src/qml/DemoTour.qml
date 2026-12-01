@@ -17,15 +17,45 @@ Item {
     readonly property int stressTotal: 40
     readonly property var stressPattern: [1, 3, 0, 2, 3, 1, 2, 0]
 
+    readonly property var sampleCommand: ({ commandEnabled: false, commandTarget: "", commandArguments: "",
+                                            commandWorkingDirectory: "", commandShowWindow: false })
+
+    function addTimer(name, minutes, seconds) {
+        const draft = Object.assign({ id: 0, name: name, hours: 0, minutes: minutes, seconds: seconds,
+                                      soundPath: "" }, sampleCommand);
+        console.log("TOUR add timer", name, window.timerModel.save(draft) || "ok");
+    }
+
+    function addAlarm(name, hour, mode, mask) {
+        const draft = Object.assign({ id: 0, name: name, hour: hour, minute: 30, second: 0, mode: mode,
+                                      year: 2030, month: 1, day: 1, weekdayMask: mask, soundPath: "" },
+                                    sampleCommand);
+        console.log("TOUR add alarm", name, window.alarmModel.save(draft) || "ok");
+    }
+
     readonly property var steps: [
-        { wait: 1400, run: () => capture("01-timer") },
+        { wait: 1400, run: () => capture("01-timer-empty") },
+        { wait: 0, run: () => { addTimer("Tea", 3, 0); addTimer("Pasta", 12, 30); } },
+        { wait: 0, run: () => window.timerModel.pauseOrResume(window.timerModel.draft(2).id) },
+        { wait: 1200, run: () => capture("02-timer-list") },
+        { wait: 0, run: () => host.pageItem(0).openNew() },
+        { wait: 900, run: () => capture("03-timer-editor") },
+        { wait: 0, run: () => host.pageItem(0).editing = false },
         { wait: 0, run: () => navigateRequested(1) },
-        { wait: 120, run: () => capture("02-transition-to-alarm") },
-        { wait: 1300, run: () => capture("03-alarm") },
+        { wait: 120, run: () => capture("04-transition-to-alarm") },
+        { wait: 0, run: () => { addAlarm("Wake up", 7, 2, 62); addAlarm("Meeting", 14, 0, 0); } },
+        { wait: 1300, run: () => capture("05-alarm-list") },
+        { wait: 0, run: () => host.pageItem(1).openNew() },
+        { wait: 0, run: () => host.pageItem(1).setField("mode", 2) },
+        { wait: 900, run: () => capture("06-alarm-editor") },
+        { wait: 0, run: () => host.pageItem(1).editing = false },
         { wait: 0, run: () => navigateRequested(2) },
-        { wait: 1300, run: () => capture("04-stopwatch") },
+        { wait: 400, run: () => window.stopwatch.startOrPause() },
+        { wait: 700, run: () => window.stopwatch.lap() },
+        { wait: 900, run: () => window.stopwatch.lap() },
+        { wait: 900, run: () => capture("07-stopwatch") },
         { wait: 0, run: () => navigateRequested(3) },
-        { wait: 1300, run: () => capture("05-settings") },
+        { wait: 1300, run: () => capture("08-settings") },
         { wait: 0, run: () => startStress() }
     ]
 
@@ -64,7 +94,7 @@ Item {
         }
         console.log("TOUR stress", ok ? "OK" : "FAILED", "current", host.currentIndex,
                     "expected", expected, "presences", JSON.stringify(presences));
-        capture("06-after-rapid-switching");
+        capture("09-after-rapid-switching");
         quitTimer.start();
     }
 

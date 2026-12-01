@@ -25,6 +25,8 @@ class AppSettings : public QObject
                    ambientSpeedChanged)
     Q_PROPERTY(double backgroundIntensity READ backgroundIntensity WRITE setBackgroundIntensity
                    NOTIFY backgroundIntensityChanged)
+    Q_PROPERTY(int volume READ volume WRITE setVolume NOTIFY volumeChanged)
+    Q_PROPERTY(QString defaultSound READ defaultSound WRITE setDefaultSound NOTIFY defaultSoundChanged)
     Q_PROPERTY(int lastSection READ lastSection WRITE setLastSection NOTIFY lastSectionChanged)
 
 public:
@@ -62,6 +64,19 @@ public:
     [[nodiscard]] int lastSection() const { return m_lastSection; }
     void setLastSection(int section);
 
+    // Playback volume 0..100 (never touches the Windows system volume).
+    [[nodiscard]] int volume() const { return m_volume; }
+    void setVolume(int volume);
+
+    // Sound copied into new timers and alarms. Empty means "no sound".
+    [[nodiscard]] QString defaultSound() const { return m_defaultSound; }
+    void setDefaultSound(const QString &path);
+    // False until the default sound was chosen once (automatically or by the user).
+    [[nodiscard]] bool isDefaultSoundConfigured() const { return m_defaultSoundConfigured; }
+
+    [[nodiscard]] QString lastSoundDirectory() const { return m_lastSoundDirectory; }
+    Q_INVOKABLE void setLastSoundDirectory(const QString &directory);
+
     Q_INVOKABLE void resetToDefaults();
 
 signals:
@@ -71,6 +86,8 @@ signals:
     void performanceOverlayChanged();
     void ambientSpeedChanged();
     void backgroundIntensityChanged();
+    void volumeChanged();
+    void defaultSoundChanged();
     void lastSectionChanged();
 
 private:
@@ -81,5 +98,9 @@ private:
     bool m_performanceOverlay = false;
     AmbientSpeed m_ambientSpeed = AmbientSpeed::Normal;
     double m_backgroundIntensity = 1.0;
+    int m_volume = 80;
+    QString m_defaultSound;
+    bool m_defaultSoundConfigured = false;
+    QString m_lastSoundDirectory;
     int m_lastSection = 0;
 };

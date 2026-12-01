@@ -23,3 +23,7 @@ add_test(NAME tst_store COMMAND tst_store)
 qt_add_executable(tst_scheduler tst_scheduler.cpp)
 target_link_libraries(tst_scheduler PRIVATE timertool_core Qt6::Test)
 add_test(NAME tst_scheduler COMMAND tst_scheduler)
+
+qt_add_executable(tst_validation tst_validation.cpp)
+target_link_libraries(tst_validation PRIVATE timertool_core Qt6::Test)
+add_test(NAME tst_validation COMMAND tst_validation)

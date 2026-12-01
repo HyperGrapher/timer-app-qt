@@ -5,7 +5,7 @@ import QtQuick
 //
 // Each slot has a "presence" (0..1) and an "offset". Switching restarts short animations
 // from the current values, so rapid switching retargets instead of queuing. Pages are
-// created on first visit and then kept, so their state survives. Only the current page is
+// created at start and kept, so their state survives. Only the current page is
 // enabled, so a fading page never takes input.
 Item {
     id: host
@@ -15,6 +15,9 @@ Item {
     property bool horizontal: false
     readonly property int currentIndex: internal.currentIndex
     readonly property int direction: internal.direction
+    // Height of the tallest page. The window uses it so it is as tall as the most demanding
+    // tab needs, and never resizes when switching tabs.
+    implicitHeight: internal.tallest
 
     function show(index) {
         if (index === internal.currentIndex || index < 0 || index >= pages.length)
@@ -27,6 +30,11 @@ Item {
     function showImmediately(index) {
         internal.direction = 1;
         internal.currentIndex = index;
+    }
+
+    // Test/diagnostic access: the loaded page item of a slot (used by the demo tour).
+    function pageItem(index) {
+        return repeater.itemAt(index) ? repeater.itemAt(index).pageItem : null;
     }
 
     // Test/diagnostic access: presence values of all slots.
@@ -42,6 +50,14 @@ Item {
 
         property int currentIndex: -1
         property int direction: 1
+        property var heights: []
+        readonly property real tallest: Math.max(0, ...heights)
+
+        function setHeight(index, value) {
+            const updated = heights.slice();
+            updated[index] = value;
+            heights = updated;
+        }
     }
 
     Repeater {
@@ -54,10 +70,13 @@ Item {
 
             required property int index
             readonly property bool isCurrent: index === host.currentIndex
-            property bool visited: false
             property real presence: 0
             property real offset: 0
             property int enterDelay: 0
+            readonly property Item pageItem: loader.item
+            readonly property real pageHeight: loader.item ? loader.item.implicitHeight : 0
+
+            onPageHeightChanged: internal.setHeight(index, pageHeight)
 
             width: host.width
             height: host.height
@@ -79,7 +98,6 @@ Item {
             function enter() {
                 exitAnimation.stop();
                 const fromHidden = presence < 0.001;
-                visited = true;
                 if (fromHidden) {
                     offset = Motion.pageEnterShift * host.direction;
                     if (loader.item)
@@ -99,7 +117,8 @@ Item {
                 id: loader
 
                 anchors.fill: parent
-                active: slot.visited
+                // All pages load at start: the window height depends on all of them.
+                active: true
                 sourceComponent: host.pages[slot.index]
                 onLoaded: item.isCurrent = Qt.binding(() => slot.isCurrent)
             }
