@@ -19,6 +19,12 @@ SpinBox {
     textFromValue: value => String(value).padStart(2, "0")
     valueFromText: text => parseInt(text, 10) || 0
     opacity: enabled ? 1.0 : 0.45
+    // The +/- buttons are overlays, so the content is centered in the whole box.
+    padding: 0
+    leftPadding: 0
+    rightPadding: 0
+    topPadding: 0
+    bottomPadding: 0
 
     background: Rectangle {
         radius: Theme.radiusControl
@@ -30,10 +36,13 @@ SpinBox {
     }
 
     contentItem: Column {
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 3
+        width: control.width
         spacing: -2
 
         TextInput {
+            x: 32
             width: control.width - 2 * 32
             text: control.displayText
             color: Theme.textPrimary
@@ -55,6 +64,7 @@ SpinBox {
         }
 
         Text {
+            x: 32
             width: control.width - 2 * 32
             text: control.unit
             color: Theme.textMuted
