@@ -20,15 +20,19 @@ GlassCard {
     signal deleteRequested
 
     interactive: false
-    implicitHeight: warningBand.visible ? 176 : 150
+    implicitHeight: warningBand.visible ? 206 : 168
     opacity: alarmEnabled ? 1.0 : 0.72
 
     Behavior on opacity { NumberAnimation { duration: Motion.normal } }
 
     Text {
+        id: nameLabel
+
         x: 16
-        y: 12
-        width: parent.width - 32 - 60
+        y: 14
+        width: parent.width - 32 - 60 - Theme.spacingS
+        height: 28
+        verticalAlignment: Text.AlignVCenter
         text: card.name
         elide: Text.ElideRight
         color: Theme.textPrimary
@@ -40,15 +44,18 @@ GlassCard {
     ToggleSwitch {
         anchors.right: parent.right
         anchors.rightMargin: 16
-        y: 10
+        y: 14
+        height: 28
         checked: card.alarmEnabled
-        onToggled: card.alarmEnabledToggled(checked)
+        onToggled: card.enabledToggled(checked)
         Accessible.name: qsTr("Enabled")
     }
 
     Text {
+        id: timeLabel
+
         x: 16
-        y: 34
+        y: 44
         text: card.timeText
         color: card.alarmEnabled ? Theme.textPrimary : Theme.textMuted
         font.family: Theme.fontFamily
@@ -60,8 +67,8 @@ GlassCard {
     Column {
         anchors.right: parent.right
         anchors.rightMargin: 16
-        y: 42
-        spacing: 2
+        anchors.verticalCenter: timeLabel.verticalCenter
+        spacing: 3
 
         Text {
             anchors.right: parent.right
@@ -83,7 +90,9 @@ GlassCard {
 
     Text {
         x: 16
-        y: 86
+        y: 98
+        width: parent.width - 32
+        elide: Text.ElideRight
         text: card.summary + (card.hasSound ? "  ·  " + qsTr("sound") : "")
               + (card.hasCommand ? "  ·  " + qsTr("program") : "")
         color: Theme.textMuted
@@ -95,14 +104,15 @@ GlassCard {
         id: warningBand
 
         x: 16
-        y: 106
+        y: 120
         width: parent.width - 32
         text: card.warning
         visible: card.warning.length > 0
     }
 
     Row {
-        x: 16
+        anchors.right: parent.right
+        anchors.rightMargin: 16
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 12
         spacing: Theme.spacingS

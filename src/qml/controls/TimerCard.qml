@@ -24,14 +24,16 @@ GlassCard {
     readonly property string stateName: timerState === 0 ? qsTr("RUNNING") : timerState === 1 ? qsTr("PAUSED") : qsTr("DONE")
 
     interactive: false
-    implicitHeight: warningBand.visible ? 176 : 150
+    implicitHeight: warningBand.visible ? 206 : 168
 
     Text {
         id: nameLabel
 
         x: 16
-        y: 12
+        y: 14
         width: parent.width - 32 - 90
+        height: 28
+        verticalAlignment: Text.AlignVCenter
         text: card.name
         elide: Text.ElideRight
         color: Theme.textPrimary
@@ -44,6 +46,8 @@ GlassCard {
         anchors.right: parent.right
         anchors.rightMargin: 16
         y: 14
+        height: 28
+        verticalAlignment: Text.AlignVCenter
         text: card.stateName
         color: card.stateColor
         font.family: Theme.fontFamily
@@ -55,8 +59,10 @@ GlassCard {
     }
 
     Text {
+        id: timeLabel
+
         x: 16
-        y: 34
+        y: 44
         text: card.remainingText
         color: card.timerState === 2 ? Theme.textMuted : Theme.textPrimary
         font.family: Theme.fontFamily
@@ -68,7 +74,7 @@ GlassCard {
     ProgressRing {
         anchors.right: parent.right
         anchors.rightMargin: 16
-        y: 36
+        anchors.verticalCenter: timeLabel.verticalCenter
         width: 54
         height: 54
         thickness: 6
@@ -79,7 +85,9 @@ GlassCard {
 
     Text {
         x: 16
-        y: 86
+        y: 98
+        width: parent.width - 32
+        elide: Text.ElideRight
         text: qsTr("Set for %1").arg(card.durationText) + (card.hasSound ? "  ·  " + qsTr("sound") : "")
               + (card.hasCommand ? "  ·  " + qsTr("program") : "")
         color: Theme.textMuted
@@ -91,14 +99,15 @@ GlassCard {
         id: warningBand
 
         x: 16
-        y: 106
+        y: 120
         width: parent.width - 32
         text: card.warning
         visible: card.warning.length > 0
     }
 
     Row {
-        x: 16
+        anchors.right: parent.right
+        anchors.rightMargin: 16
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 12
         spacing: Theme.spacingS
