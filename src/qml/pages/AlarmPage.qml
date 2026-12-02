@@ -259,7 +259,7 @@ PageBase {
                     visible: page.draft.mode === 1
 
                     TimeField {
-                        from: 2000; to: 2100; unit: qsTr("year"); implicitWidth: 120
+                        from: 2000; to: 2100; wrap: false; unit: qsTr("year"); implicitWidth: 120
                         value: page.draft.year
                         textFromValue: v => String(v)
                         onValueModified: page.setField("year", value)

@@ -10,6 +10,8 @@ SpinBox {
     property string unit: ""
 
     editable: true
+    // Going past either end continues from the other (59 -> 00, 00 -> 59).
+    wrap: true
     wheelEnabled: true
     focusPolicy: Qt.StrongFocus
     implicitWidth: 112
