@@ -128,11 +128,45 @@ void startLogging(QFile &file, const QString &directory)
 {
     QDir().mkpath(directory);
     file.setFileName(QDir(directory).filePath(QStringLiteral("timertool.log")));
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+    // Appended (and rotated when large) so the log of a failed start survives later starts.
+    QFile previous(file.fileName());
+    if (previous.size() > 256 * 1024) {
+        QFile::remove(file.fileName() + QStringLiteral(".old"));
+        previous.rename(file.fileName() + QStringLiteral(".old"));
+    }
+    if (file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
         g_logFile = &file;
         qInstallMessageHandler(writeLogMessage);
         CrashLog::install(file.fileName());
     }
+}
+
+// A marker file exists from the start of a run until the window is up. If it is still there
+// at the next start, that start never finished, so saved data is the suspect: it is moved
+// aside (not deleted) and TimerTool starts clean. This replaces deleting the folder by hand.
+QString markerPath(const QString &directory)
+{
+    return QDir(directory).filePath(QStringLiteral("starting.marker"));
+}
+
+bool recoverFromFailedStart(const QString &directory, const QString &settingsPath)
+{
+    const QString marker = markerPath(directory);
+    if (!QFile::exists(marker)) {
+        return false;
+    }
+    qWarning() << "previous start did not finish; moving saved data aside";
+    const QStringList files{QDir(directory).filePath(QStringLiteral("scheduling.db")),
+                            QDir(directory).filePath(QStringLiteral("scheduling.db-wal")),
+                            QDir(directory).filePath(QStringLiteral("scheduling.db-shm")), settingsPath};
+    for (const QString &path : files) {
+        if (QFile::exists(path)) {
+            QFile::remove(path + QStringLiteral(".bak"));
+            QFile::rename(path, path + QStringLiteral(".bak"));
+        }
+    }
+    QFile::remove(marker);
+    return true;
 }
 
 void fail(const QString &title, const QString &details)
@@ -175,6 +209,12 @@ int main(int argc, char *argv[])
     }
     qInfo() << "TimerTool" << PROJECT_VERSION_STRING << "starting; data folder" << dataDirectory;
 
+    bool recovered = false;
+    if (!isTour) {
+        recovered = recoverFromFailedStart(dataDirectory, options.settingsPath);
+        QFile marker(markerPath(dataDirectory));
+        marker.open(QIODevice::WriteOnly);
+    }
     loadBundledFonts();
     qInfo() << "fonts loaded";
     // Every control is custom-styled, so use the style designed for customization; native
@@ -278,12 +318,14 @@ int main(int argc, char *argv[])
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/TimerTool/Main.qml")));
     if (engine.rootObjects().isEmpty()) {
         fail(QStringLiteral("The user interface could not be loaded."), qmlWarnings.join(QLatin1Char('\n')));
+        QFile::remove(markerPath(dataDirectory)); // not caused by saved data
         return EXIT_FAILURE;
     }
     qInfo() << "interface loaded";
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (!window) {
         fail(QStringLiteral("The main window is missing."), qmlWarnings.join(QLatin1Char('\n')));
+        QFile::remove(markerPath(dataDirectory)); // not caused by saved data
         return EXIT_FAILURE;
     }
     chrome.attach(*window);
@@ -294,5 +336,14 @@ int main(int argc, char *argv[])
         tray.showWindow();
     }
     qInfo() << "running";
-    return QApplication::exec();
+    QFile::remove(markerPath(dataDirectory));
+    if (recovered) {
+        QMessageBox::information(nullptr, QStringLiteral("TimerTool"),
+                                 QStringLiteral("TimerTool did not start properly last time, so it reset its saved "
+                                                "timers, alarms and settings.\n\nThe old files were kept as *.bak in:\n")
+                                     + QDir::toNativeSeparators(dataDirectory));
+    }
+    const int exitCode = QApplication::exec();
+    qInfo() << "exited with code" << exitCode;
+    return exitCode;
 }

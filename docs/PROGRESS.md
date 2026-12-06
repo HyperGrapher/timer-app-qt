@@ -88,3 +88,7 @@ Report anything off.
 - `--tour` captures `03b`/`06b` editor screenshots with the program fields open.
 - Completion popup is a top-level window (`transientParent: null`) so it shows centered even while the main window is hidden in the tray.
 - Browse buttons use `SoundService::browseFile` (native `QFileDialog` from C++) instead of QML `FileDialog`, which did not open on Windows.
+
+## Startup resilience (user report: app sometimes won't start until AppData\Local\TimerTool is deleted)
+- Root cause not reproduced (suspects: bad saved data, e.g. database/settings state). `timertool.log` was truncated on every start, which destroyed the evidence; it is now appended (rotated at 256 KB to `.old`) and logs the exit code.
+- `starting.marker` exists from start until the window is up. If it is found at the next start, `scheduling.db*` and `settings.ini` are renamed to `*.bak` and the app starts clean, with an info box. If it still fails to start, ask for `timertool.log` (and the `.bak` files).
