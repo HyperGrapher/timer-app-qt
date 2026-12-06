@@ -40,6 +40,7 @@ signals:
 
 private:
     void refresh();
+    void playFront(qint64 id);
 
     timertool::Scheduler &m_scheduler;
     SoundService &m_sound;

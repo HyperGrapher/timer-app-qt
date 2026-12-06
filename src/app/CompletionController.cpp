@@ -3,6 +3,9 @@
 #include "app/SoundService.h"
 #include "core/Scheduler.h"
 
+#include <QDebug>
+#include <QTimer>
+
 using namespace timertool;
 
 CompletionController::CompletionController(Scheduler &scheduler, SoundService &sound, QObject *parent)
@@ -86,9 +89,22 @@ void CompletionController::refresh()
         m_soundError.clear();
         m_sound.silence();
     } else if (const Completion &front = m_scheduler.completions().first(); front.id != m_currentCompletionId) {
-        // A new front item: it plays its own sound.
+        // A new front item: it plays its own sound. Playback starts from the event loop, not
+        // inside the call that raised the completion: at startup that call happens before the
+        // window exists, and opening the audio device that early crashed on Windows.
         m_currentCompletionId = front.id;
-        m_soundError = m_sound.playCompletion(front.soundPath);
+        const qint64 id = front.id;
+        QTimer::singleShot(300, this, [this, id] { playFront(id); });
     }
+    emit changed();
+}
+
+void CompletionController::playFront(qint64 id)
+{
+    if (!isActive() || m_scheduler.completions().first().id != id || id != m_currentCompletionId) {
+        return; // dismissed in the meantime
+    }
+    qInfo() << "playing completion sound";
+    m_soundError = m_sound.playCompletion(m_scheduler.completions().first().soundPath);
     emit changed();
 }

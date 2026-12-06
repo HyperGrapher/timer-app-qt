@@ -1,5 +1,7 @@
 #include "audio/AudioPlayer.h"
 
+#include <QDebug>
+
 // One translation unit holds the miniaudio implementation. Encoding, generators and FLAC
 // are not needed for playing alarm sounds.
 #define MINIAUDIO_IMPLEMENTATION
@@ -32,7 +34,9 @@ static bool ensureEngine(AudioPlayer::Implementation &impl)
     if (impl.isEngineReady) {
         return true;
     }
+    qInfo() << "opening audio device";
     const ma_result result = ma_engine_init(nullptr, &impl.engine);
+    qInfo() << "audio device result" << static_cast<int>(result);
     impl.isEngineReady = result == MA_SUCCESS;
     if (!impl.isEngineReady) {
         impl.lastError = QString::fromUtf8(ma_result_description(result));

@@ -3,6 +3,7 @@
 #define NOMINMAX
 #include <windows.h>
 
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
@@ -15,10 +16,15 @@ LONG WINAPI writeCrashAndContinue(EXCEPTION_POINTERS *info)
     const HANDLE file = CreateFileW(g_logPath.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                                     OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file != INVALID_HANDLE_VALUE) {
-        char text[160];
-        const int length = std::snprintf(text, sizeof(text), "FATAL: unhandled exception 0x%08lX at %p\r\n",
+        char text[240];
+        // The offset inside TimerTool.exe lets the crash be matched to a function afterwards.
+        const auto base = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
+        const auto address = reinterpret_cast<std::uintptr_t>(info->ExceptionRecord->ExceptionAddress);
+        const int length = std::snprintf(text, sizeof(text),
+                                         "FATAL: unhandled exception 0x%08lX at %p (module base %p, offset 0x%llX)\r\n",
                                          static_cast<unsigned long>(info->ExceptionRecord->ExceptionCode),
-                                         info->ExceptionRecord->ExceptionAddress);
+                                         info->ExceptionRecord->ExceptionAddress, reinterpret_cast<void *>(base),
+                                         static_cast<unsigned long long>(address - base));
         DWORD written = 0;
         WriteFile(file, text, static_cast<DWORD>(length), &written, nullptr);
         CloseHandle(file);
